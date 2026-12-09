@@ -1,0 +1,18 @@
+/* ==========================================================================
+   mon-compte.css – styles propres à la page « Mon compte »
+   Se charge APRÈS style.css (qui contient la base commune)
+   ========================================================================== */
+
+main { max-width: 640px; }
+section {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.5rem 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+section h2 { margin-top: 0; }
+section .form { padding: 0; border: 0; background: none; max-width: none; }
+/* Zone de danger */
+section[aria-labelledby="suppression-titre"] { border-color: #e3a3a3; background: #fffafa; }
+#suppression-titre { color: var(--red-tx); }

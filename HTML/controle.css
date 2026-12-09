@@ -1,0 +1,10 @@
+/* ==========================================================================
+   controle.css – styles propres à la page « Contrôle »
+   Se charge APRÈS style.css (qui contient la base commune)
+   ========================================================================== */
+
+/* Chaque ligne = une anomalie à traiter */
+.table tbody tr { box-shadow: inset 4px 0 0 var(--red-tx); }
+.table tbody td:first-child { font-weight: 600; padding-left: 1.25rem; }
+.table td time { white-space: nowrap; }
+.empty { color: var(--green-tx); background: var(--green-bg); border: 1px solid #b5dbc4; border-style: solid; }

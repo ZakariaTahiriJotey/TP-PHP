@@ -1,0 +1,44 @@
+/* ==========================================================================
+   evenement.css – styles propres à la page « Détail d'un événement »
+   Se charge APRÈS style.css (qui contient la base commune)
+   ========================================================================== */
+
+.event-detail {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.75rem;
+}
+.event-detail-head { margin-bottom: 1.25rem; }
+.event-detail-head h1 { margin-top: .4rem; }
+
+.event-facts {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: .6rem 1rem;
+  margin: 0 0 1.5rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.event-facts dt { color: var(--text-soft); font-weight: 500; }
+.event-facts dd { margin: 0; }
+.event-facts address { font-style: normal; color: var(--text-soft); }
+
+.event-description h2,
+.event-registration h2 { margin-top: 0; }
+.event-registration {
+  margin-top: 1.75rem;
+  padding: 1.25rem;
+  background: var(--violet-50);
+  border-radius: var(--radius);
+}
+.event-registration form { margin-bottom: .75rem; }
+.event-registration p:last-child { margin-bottom: 0; }
+
+
+@media (max-width: 720px) {
+  .event-facts { grid-template-columns: 1fr; gap: .1rem; }
+  .event-facts dd { margin-bottom: .6rem; }
+  .event-detail { padding: 1.25rem; }
+}

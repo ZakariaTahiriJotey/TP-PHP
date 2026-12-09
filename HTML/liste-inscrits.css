@@ -1,0 +1,15 @@
+/* ==========================================================================
+   liste-inscrits.css – styles propres à la page « Liste des inscrits »
+   Se charge APRÈS style.css (qui contient la base commune)
+   ========================================================================== */
+
+section { margin-bottom: 2rem; }
+section h2 { margin-top: 1.75rem; }
+.table th:first-child,
+.table td:first-child { width: 60px; text-align: center; color: var(--text-soft); }
+.table td:nth-child(3) { color: var(--text-soft); }
+.table td:nth-child(4) { white-space: nowrap; }
+/* Les trois tableaux sont distingués par une bordure gauche */
+section[aria-labelledby="confirmes-titre"] .table { border-left: 4px solid var(--green-tx); }
+section[aria-labelledby="attente-titre"] .table { border-left: 4px solid var(--orange-tx); }
+section[aria-labelledby="annules-titre"] .table { border-left: 4px solid var(--red-tx); }

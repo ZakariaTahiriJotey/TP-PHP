@@ -1,0 +1,8 @@
+/* ==========================================================================
+   historique.css – styles propres à la page « Historique »
+   Se charge APRÈS style.css (qui contient la base commune)
+   ========================================================================== */
+
+.table td:nth-child(3) { white-space: nowrap; }
+.table tbody tr { color: var(--text-soft); }
+.table tbody td:first-child a { font-weight: 600; }

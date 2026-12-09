@@ -1,0 +1,23 @@
+/* ==========================================================================
+   creer-evenement.css – styles propres à la page « Créer un événement »
+   Se charge APRÈS style.css (qui contient la base commune)
+   ========================================================================== */
+
+main { max-width: 760px; }
+.form {
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.25rem;
+}
+.form .form-group { margin-bottom: 1.1rem; }
+/* champs larges sur toute la ligne */
+.form .form-group:has(#titre),
+.form .form-group:has(#description),
+.form .form-group:has(input[type="checkbox"]),
+.form .form-group:has(#statut) { grid-column: 1 / -1; }
+/* boutons côte à côte */
+.form > .btn { margin: .5rem 0 0; text-align: center; padding: .7rem 1rem; }
+@media (max-width: 720px) {
+  .form { grid-template-columns: 1fr; }
+}
