@@ -1,8 +1,0 @@
-/* ==========================================================================
-   mes-inscriptions.css – styles propres à la page « Mes inscriptions »
-   Se charge APRÈS style.css (qui contient la base commune)
-   ========================================================================== */
-
-.table td:nth-child(2) { white-space: nowrap; }
-.table td form { margin: 0; }
-.table td:last-child { width: 1%; white-space: nowrap; }
