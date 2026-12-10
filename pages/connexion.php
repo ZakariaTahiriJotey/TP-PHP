@@ -4,6 +4,12 @@ require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
 require_once __DIR__ . '/../includes/session.php';
 
+// Déjà connecté : pas besoin de se reconnecter
+if ($utilisateurConnecte) {
+    header('Location: agenda.php');
+    exit;
+}
+
 $erreur = '';
 $email = '';
 
@@ -24,7 +30,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <?php
 $titrePage = 'Connexion';
-$navPublique = true;
 require_once __DIR__ . '/../includes/header.php';
 ?>
   <main class="container">

@@ -3,7 +3,8 @@ require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
 require_once __DIR__ . '/../includes/session.php';
-$utilisateurConnecte = exiger_connexion($utilisateurConnecte);
+// Page réservée aux administrateurs
+$utilisateurConnecte = exiger_role($utilisateurConnecte, 'administrateur');
 
 // Recette des événements publiés et terminés
 $recettes = $pdo->query(

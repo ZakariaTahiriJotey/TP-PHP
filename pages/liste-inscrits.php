@@ -3,7 +3,8 @@ require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
 require_once __DIR__ . '/../includes/session.php';
-$utilisateurConnecte = exiger_connexion($utilisateurConnecte);
+// Page réservée aux organisateurs et administrateurs
+$utilisateurConnecte = exiger_role($utilisateurConnecte, 'organisateur', 'administrateur');
 
 $idEvenement = (int) ($_GET['id'] ?? 0);
 $req = $pdo->prepare('SELECT id_evenement, titre, date_debut, id_utilisateur FROM evenement WHERE id_evenement = :id');

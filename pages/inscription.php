@@ -1,8 +1,14 @@
 <?php
-session_start();
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
+require_once __DIR__ . '/../includes/session.php';
+
+// Déjà connecté : pas besoin de créer un compte
+if ($utilisateurConnecte) {
+    header('Location: agenda.php');
+    exit;
+}
 
 $erreurs = [];
 $succes = false;
@@ -60,7 +66,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <?php
 $titrePage = 'Créer un compte';
-$navPublique = true;
 require_once __DIR__ . '/../includes/header.php';
 ?>
   <main class="container">

@@ -2,15 +2,18 @@
 // En-tête commun des pages (du <!DOCTYPE> jusqu'à la fin du <header>).
 //
 // Variables à définir dans la page avant l'include :
-//   $titrePage   (obligatoire) texte affiché dans l'onglet, avant « - Asso'Event »
-//   $pageActive  (facultatif)  lien du menu à mettre en surbrillance ; par défaut, la page courante
-//   $navPublique (facultatif)  true pour le menu des visiteurs (connexion, création de compte)
+//   $titrePage  (obligatoire) texte affiché dans l'onglet, avant « - Asso'Event »
+//   $pageActive (facultatif)  lien du menu à mettre en surbrillance ; par défaut, la page courante
 //
-// Utilise e() (includes/fonctions.php) et $utilisateurConnecte (includes/session.php) s'il existe.
+// Le menu dépend de l'utilisateur connecté ($utilisateurConnecte, includes/session.php) :
+//   visiteur       : Agenda, Connexion, Créer un compte
+//   membre         : Agenda, Mes inscriptions, Historique, Mon compte, Déconnexion
+//   organisateur   : + Mes événements
+//   administrateur : + Mes événements et le menu d'administration
+// Utilise e() (includes/fonctions.php) et a_role() (includes/session.php).
 
 $pageCourante = basename($_SERVER['SCRIPT_NAME'], '.php');
 $pageActive = $pageActive ?? $pageCourante . '.php';
-$navPublique = $navPublique ?? false;
 $utilisateurConnecte = $utilisateurConnecte ?? null;
 
 // Affiche un lien du menu, marqué comme actif s'il correspond à la page en cours.
@@ -33,7 +36,7 @@ $lienMenu = function (string $url, string $libelle) use ($pageActive): string {
   <header class="site-header">
     <div class="container header-inner">
       <span class="logo">Asso'Event</span>
-<?php if ($navPublique): ?>
+<?php if (!$utilisateurConnecte): ?>
       <nav class="nav-main" aria-label="Navigation principale">
         <ul>
           <?= $lienMenu('agenda.php', 'Agenda') ?>
@@ -51,11 +54,12 @@ $lienMenu = function (string $url, string $libelle) use ($pageActive): string {
           <?= $lienMenu('agenda.php', 'Agenda') ?>
           <?= $lienMenu('mes-inscriptions.php', 'Mes inscriptions') ?>
           <?= $lienMenu('historique.php', 'Historique') ?>
-          <!-- Visible uniquement pour les organisateurs et administrateurs -->
+          <?php if (a_role($utilisateurConnecte, 'organisateur', 'administrateur')): ?>
           <?= $lienMenu('mes-evenements.php', 'Mes événements') ?>
+          <?php endif; ?>
         </ul>
       </nav>
-      <!-- Visible uniquement pour les administrateurs -->
+      <?php if (a_role($utilisateurConnecte, 'administrateur')): ?>
       <nav class="nav-admin" aria-label="Administration">
         <ul>
           <?= $lienMenu('bilan.php', 'Bilan') ?>
@@ -65,16 +69,12 @@ $lienMenu = function (string $url, string $libelle) use ($pageActive): string {
           <?= $lienMenu('utilisateurs.php', 'Utilisateurs') ?>
         </ul>
       </nav>
+      <?php endif; ?>
       <nav class="nav-user" aria-label="Navigation utilisateur">
         <ul>
-          <?php if ($utilisateurConnecte): ?>
-            <li><span class="user-name"><?= e($utilisateurConnecte['prenom'] . ' · ' . $utilisateurConnecte['role']) ?></span></li>
-          <?php endif; ?>
+          <li><span class="user-name"><?= e($utilisateurConnecte['prenom'] . ' · ' . $utilisateurConnecte['role']) ?></span></li>
           <?= $lienMenu('mon-compte.php', 'Mon compte') ?>
-          <?php if ($utilisateurConnecte): ?>
-            <!-- Déconnexion : uniquement si quelqu'un est connecté -->
-            <li><a href="deconnexion.php">Déconnexion</a></li>
-          <?php endif; ?>
+          <li><a href="deconnexion.php">Déconnexion</a></li>
         </ul>
       </nav>
 <?php endif; ?>
