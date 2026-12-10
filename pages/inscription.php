@@ -57,13 +57,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $saisie = ['nom' => '', 'prenom' => '', 'email' => '', 'date_naissance' => ''];
     }
 }
-// Paramètres du header commun.
-$titre = 'Créer un compte';
-$classePage = 'page-inscription';
-$page = 'inscription';
-
-require_once __DIR__ . '/../includes/header.php';
 ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Créer un compte - Asso'Event</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="page-inscription">
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.php" class="logo">Asso'Event</a>
+      <nav class="nav-main" aria-label="Navigation principale">
+        <ul>
+          <li><a href="agenda.php">Agenda</a></li>
+        </ul>
+      </nav>
+      <nav class="nav-user" aria-label="Navigation utilisateur">
+        <ul>
+          <li><a href="connexion.php">Connexion</a></li>
+          <li><a href="inscription.php" class="active" aria-current="page">Créer un compte</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
 
   <main class="container">
 
@@ -121,4 +141,12 @@ require_once __DIR__ . '/../includes/header.php';
     <p>Déjà un compte ? <a href="connexion.php">Se connecter</a></p>
   </main>
 
-<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Asso'Event - Association des étudiants</span>
+      <span>Projet PHP - Bachelor 1</span>
+    </div>
+  </footer>
+
+</body>
+</html>

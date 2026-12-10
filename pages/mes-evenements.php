@@ -18,13 +18,50 @@ $req = $pdo->prepare(
 );
 $req->execute([':id' => $utilisateurConnecte['id_utilisateur']]);
 $evenements = $req->fetchAll();
-// Paramètres du header commun.
-$titre = 'Mes événements';
-$classePage = 'page-mes-evenements';
-$page = 'mes-evenements';
-
-require_once __DIR__ . '/../includes/header.php';
 ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mes événements - Asso'Event</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="page-mes-evenements">
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.php" class="logo">Asso'Event</a>
+      <nav class="nav-main" aria-label="Navigation principale">
+        <ul>
+          <li><a href="agenda.php">Agenda</a></li>
+          <li><a href="mes-inscriptions.php">Mes inscriptions</a></li>
+          <li><a href="historique.php">Historique</a></li>
+          <!-- Visible uniquement pour les organisateurs et administrateurs -->
+          <li><a href="mes-evenements.php" class="active" aria-current="page">Mes événements</a></li>
+        </ul>
+      </nav>
+      <!-- Visible uniquement pour les administrateurs -->
+      <nav class="nav-admin" aria-label="Administration">
+        <ul>
+          <li><a href="bilan.php">Bilan</a></li>
+          <li><a href="controle.php">Contrôle</a></li>
+          <li><a href="lieux.php">Lieux</a></li>
+          <li><a href="categories.php">Catégories</a></li>
+          <li><a href="utilisateurs.php">Utilisateurs</a></li>
+        </ul>
+      </nav>
+      <nav class="nav-user" aria-label="Navigation utilisateur">
+        <ul>
+          <?php if ($utilisateurConnecte): ?>
+            <li><span class="user-name"><?= e($utilisateurConnecte['prenom'] . ' · ' . $utilisateurConnecte['role']) ?></span></li>
+          <?php endif; ?>
+          <li><a href="mon-compte.php">Mon compte</a></li>
+          <li><a href="deconnexion.php">Déconnexion</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
 
   <main class="container">
 
@@ -88,4 +125,12 @@ require_once __DIR__ . '/../includes/header.php';
     <?php endif; ?>
   </main>
 
-<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Asso'Event - Association des étudiants</span>
+      <span>Projet PHP - Bachelor 1</span>
+    </div>
+  </footer>
+
+</body>
+</html>

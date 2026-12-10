@@ -21,13 +21,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $erreur = 'Adresse e-mail ou mot de passe incorrect.';
 }
-// Paramètres du header commun.
-$titre = 'Connexion';
-$classePage = 'page-connexion';
-$page = 'connexion';
-
-require_once __DIR__ . '/../includes/header.php';
 ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion - Asso'Event</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="page-connexion">
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.php" class="logo">Asso'Event</a>
+      <nav class="nav-main" aria-label="Navigation principale">
+        <ul>
+          <li><a href="agenda.php">Agenda</a></li>
+        </ul>
+      </nav>
+      <nav class="nav-user" aria-label="Navigation utilisateur">
+        <ul>
+          <li><a href="connexion.php" class="active" aria-current="page">Connexion</a></li>
+          <li><a href="inscription.php">Créer un compte</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
 
   <main class="container">
 
@@ -56,4 +76,12 @@ require_once __DIR__ . '/../includes/header.php';
     <p>Pas encore de compte ? <a href="inscription.php">Créer un compte</a></p>
   </main>
 
-<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Asso'Event - Association des étudiants</span>
+      <span>Projet PHP - Bachelor 1</span>
+    </div>
+  </footer>
+
+</body>
+</html>
