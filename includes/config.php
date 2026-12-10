@@ -2,7 +2,7 @@
 const NOM_SITE = 'Asso\'Event';
 
 // Adresse de la racine du site, depuis http://localhost
-const BASE_URL = '/TP_PHP/pages/agenda.html/';
+const BASE_URL = '/TP-PHP/pages/agenda.php/';
 
 // Connexion à la base de données
 const DB_HOTE = 'localhost';
