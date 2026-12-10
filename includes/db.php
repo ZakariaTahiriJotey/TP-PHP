@@ -2,7 +2,7 @@
 
 // 1. Connexion
 $pdo = new PDO(
-    'mysql:host=localhost;port=3306;dbname=scholar;charset=utf8mb4',
+    'mysql:host=localhost;port=3306;dbname=Asso_event;charset=utf8mb4',
     'root',   // utilisateur
     '',       // mot de passe (vide par défaut sur WampServer)
     [
