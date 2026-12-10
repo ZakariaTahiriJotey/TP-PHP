@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 "SELECT COUNT(*) FROM inscription i JOIN evenement e ON e.id_evenement = i.id_evenement
                  WHERE i.id_utilisateur = :id AND i.statut_inscription <> 'annulee'
                    AND e.reserve_majeurs = 1 AND e.date_debut > NOW()
-                   AND :naissance > DATE_SUB(DATE(e.date_debut), INTERVAL 18 YEAR)"
+                   AND TIMESTAMPDIFF(YEAR, :naissance, e.date_debut) < 18"
             );
             $req->execute([':id' => $idUtilisateur, ':naissance' => $saisie['date_naissance']]);
             if ($req->fetchColumn() > 0) {

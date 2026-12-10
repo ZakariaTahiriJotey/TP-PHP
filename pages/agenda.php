@@ -9,6 +9,11 @@ $idCategorie = (int) ($_GET['categorie'] ?? 0);
 
 $categories = $pdo->query('SELECT id_categorie, nom_categorie FROM categorie ORDER BY nom_categorie')->fetchAll();
 
+// Filtre sur une catégorie qui n'existe pas : page 404
+if ($idCategorie > 0 && !in_array($idCategorie, array_map('intval', array_column($categories, 'id_categorie')), true)) {
+    afficher_erreur($utilisateurConnecte, 404, 'Catégorie introuvable', "Cette catégorie n'existe pas.");
+}
+
 // Événements publiés à venir, avec le nombre de places restantes
 $sql = 'SELECT e.id_evenement, e.titre, e.date_debut, e.prix, e.reserve_majeurs, e.nb_places,
                l.nom_lieu, c.nom_categorie,
@@ -30,7 +35,7 @@ $req = $pdo->prepare($sql);
 $req->execute($parametres);
 $evenements = $req->fetchAll();
 
-$peutCreer = $utilisateurConnecte && in_array($utilisateurConnecte['role'], ['organisateur', 'administrateur'], true);
+$peutCreer = a_role($utilisateurConnecte, 'organisateur'); // seuls les organisateurs créent des événements
 
 $titrePage = 'Agenda';
 require_once __DIR__ . '/../includes/header.php';
@@ -80,7 +85,7 @@ require_once __DIR__ . '/../includes/header.php';
           <div class="event-side">
             <span class="event-price"><?= e(prix_fr($evt['prix'])) ?></span>
             <?php if ($restantes <= 0): ?>
-              <span class="badge badge-full">Complet - liste d'attente</span>
+              <span class="badge badge-full">Complet</span>
             <?php else: ?>
               <span class="badge <?= $restantes <= 5 ? 'badge-warning' : 'badge-ok' ?>"><?= e($restantes) ?> place<?= $restantes > 1 ? 's' : '' ?> restante<?= $restantes > 1 ? 's' : '' ?></span>
             <?php endif; ?>

@@ -6,14 +6,14 @@ require_once __DIR__ . '/../includes/session.php';
 // Page réservée aux administrateurs
 $utilisateurConnecte = exiger_role($utilisateurConnecte, 'administrateur');
 
-// Recette des événements publiés et terminés
+// Recette des événements publiés passés (commencés : date_debut <= NOW(), comme dans tout le site)
 $recettes = $pdo->query(
     'SELECT e.titre, e.date_debut, COUNT(i.id_inscription) AS nb_confirmes,
             e.prix * COUNT(i.id_inscription) AS recette
      FROM evenement e
      LEFT JOIN inscription i ON e.id_evenement = i.id_evenement
                             AND i.statut_inscription = \'confirmee\'
-     WHERE e.statut_evenement = \'publie\' AND e.date_fin < NOW()
+     WHERE e.statut_evenement = \'publie\' AND e.date_debut <= NOW()
      GROUP BY e.id_evenement, e.titre, e.date_debut, e.prix
      ORDER BY recette DESC'
 )->fetchAll();

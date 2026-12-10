@@ -9,7 +9,7 @@
 //   visiteur       : Agenda, Connexion, Créer un compte
 //   membre         : Agenda, Mes inscriptions, Historique, Mon compte, Déconnexion
 //   organisateur   : + Mes événements
-//   administrateur : + Mes événements et le menu d'administration
+//   administrateur : + le menu d'administration
 // Utilise e() (includes/fonctions.php) et a_role() (includes/session.php).
 
 $pageCourante = basename($_SERVER['SCRIPT_NAME'], '.php');
@@ -54,7 +54,7 @@ $lienMenu = function (string $url, string $libelle) use ($pageActive): string {
           <?= $lienMenu('agenda.php', 'Agenda') ?>
           <?= $lienMenu('mes-inscriptions.php', 'Mes inscriptions') ?>
           <?= $lienMenu('historique.php', 'Historique') ?>
-          <?php if (a_role($utilisateurConnecte, 'organisateur', 'administrateur')): ?>
+          <?php if (a_role($utilisateurConnecte, 'organisateur')): ?>
           <?= $lienMenu('mes-evenements.php', 'Mes événements') ?>
           <?php endif; ?>
         </ul>

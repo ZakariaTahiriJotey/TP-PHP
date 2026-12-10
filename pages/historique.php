@@ -5,7 +5,7 @@ require_once __DIR__ . '/../includes/fonctions.php';
 require_once __DIR__ . '/../includes/session.php';
 $utilisateurConnecte = exiger_connexion($utilisateurConnecte);
 
-// Événements passés auxquels l'utilisateur était inscrit (inscription confirmée)
+// Événements passés (commencés) auxquels l'utilisateur était inscrit (inscription confirmée)
 $req = $pdo->prepare(
     'SELECT e.id_evenement, e.titre, e.date_debut, c.nom_categorie, l.nom_lieu
      FROM inscription i
@@ -15,7 +15,7 @@ $req = $pdo->prepare(
      WHERE i.id_utilisateur = :id
        AND i.statut_inscription = \'confirmee\'
        AND e.statut_evenement = \'publie\'
-       AND e.date_fin < NOW()
+       AND e.date_debut <= NOW()
      ORDER BY e.date_debut DESC'
 );
 $req->execute([':id' => $utilisateurConnecte['id_utilisateur']]);

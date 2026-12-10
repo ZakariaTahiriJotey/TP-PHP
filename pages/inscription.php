@@ -12,7 +12,6 @@ if ($utilisateurConnecte) {
 }
 
 $erreurs = [];
-$succes = false;
 $saisie = ['nom' => '', 'prenom' => '', 'email' => '', 'date_naissance' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -42,8 +41,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':mdp' => password_hash($motDePasse, PASSWORD_DEFAULT),
                 ':naissance' => $saisie['date_naissance'],
             ]);
-            $succes = true;
-            $saisie = ['nom' => '', 'prenom' => '', 'email' => '', 'date_naissance' => ''];
+            // Succès : POST/Redirect/GET vers la connexion, avec un message flash
+            definir_message('success', 'Votre compte a bien été créé. Vous pouvez maintenant vous connecter.');
+            header('Location: connexion.php');
+            exit;
         } catch (PDOException $ex) {
             // Cas rare : la même adresse a été enregistrée entre la vérification et l'insertion
             error_log('Erreur création de compte : ' . $ex->getMessage());
@@ -61,11 +62,6 @@ require_once __DIR__ . '/../includes/header.php';
 
     <h1>Créer un compte</h1>
 
-    <?php if ($succes): ?>
-      <div class="alert alert-success" role="alert">
-        Votre compte a bien été créé. Vous pouvez maintenant <a href="connexion.php">vous connecter</a>.
-      </div>
-    <?php endif; ?>
 
     <?php if (!empty($erreurs)): ?>
       <div class="alert alert-error" role="alert">

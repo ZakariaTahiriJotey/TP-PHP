@@ -16,13 +16,14 @@ $email = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exiger_csrf($utilisateurConnecte);
     $email = trim($_POST['email'] ?? '');
-    $req = $pdo->prepare('SELECT id_utilisateur, mot_de_passe FROM utilisateur WHERE email = :email');
+    $req = $pdo->prepare('SELECT id_utilisateur, prenom, mot_de_passe FROM utilisateur WHERE email = :email');
     $req->execute([':email' => $email]);
     $utilisateur = $req->fetch();
 
     if ($utilisateur && password_verify($_POST['mot_de_passe'] ?? '', $utilisateur['mot_de_passe'])) {
         session_regenerate_id(true);
         $_SESSION['id_utilisateur'] = (int) $utilisateur['id_utilisateur'];
+        definir_message('success', 'Bonjour ' . $utilisateur['prenom'] . ', vous êtes connecté.');
         header('Location: agenda.php');
         exit;
     }

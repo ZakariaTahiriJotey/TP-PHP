@@ -6,8 +6,8 @@ require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
 require_once __DIR__ . '/../includes/session.php';
-// Réservé aux organisateurs et administrateurs
-$utilisateurConnecte = exiger_role($utilisateurConnecte, 'organisateur', 'administrateur');
+// Réservé aux organisateurs
+$utilisateurConnecte = exiger_role($utilisateurConnecte, 'organisateur');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: mes-evenements.php');
@@ -20,8 +20,7 @@ $req = $pdo->prepare('SELECT id_utilisateur, titre, statut_evenement FROM evenem
 $req->execute([':id' => $idEvenement]);
 $evenement = $req->fetch();
 
-if (!$evenement || ((int) $evenement['id_utilisateur'] !== (int) $utilisateurConnecte['id_utilisateur']
-        && !a_role($utilisateurConnecte, 'administrateur'))) {
+if (!$evenement || (int) $evenement['id_utilisateur'] !== (int) $utilisateurConnecte['id_utilisateur']) {
     definir_message('error', 'Événement introuvable.');
 } elseif ($evenement['statut_evenement'] !== 'brouillon') {
     definir_message('error', 'Seul un brouillon peut être supprimé. Un événement publié doit être annulé.');

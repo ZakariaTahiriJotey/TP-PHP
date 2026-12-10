@@ -3,8 +3,8 @@ require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
 require_once __DIR__ . '/../includes/session.php';
-// Page réservée aux organisateurs et administrateurs
-$utilisateurConnecte = exiger_role($utilisateurConnecte, 'organisateur', 'administrateur');
+// Page réservée aux organisateurs
+$utilisateurConnecte = exiger_role($utilisateurConnecte, 'organisateur');
 
 // Événements organisés par l'utilisateur, avec le nombre d'inscrits par statut
 $req = $pdo->prepare(
