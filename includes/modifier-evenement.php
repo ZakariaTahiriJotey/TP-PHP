@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Créer un événement - Asso'Event</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Modifier un événement - Asso'Event</title>
+  <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="page-creer-evenement">
+<body class="page-modifier-evenement">
 
   <header class="site-header">
     <div class="container header-inner">
@@ -43,7 +43,7 @@
   <main class="container">
 
     <p class="breadcrumb"><a href="mes-evenements.php">← Retour à mes événements</a></p>
-    <h1>Créer un événement</h1>
+    <h1>Modifier un événement</h1>
 
     <!-- Messages d'erreur éventuels -->
     <div class="alert alert-error" role="alert">
@@ -52,15 +52,16 @@
       </ul>
     </div>
 
-    <form action="creer-evenement.php" method="post" class="form">
+    <form action="modifier-evenement.php" method="post" class="form">
+      <input type="hidden" name="evenement_id" value="2">
       <div class="form-group">
         <label for="titre">Titre</label>
-        <input type="text" id="titre" name="titre" required>
+        <input type="text" id="titre" name="titre" value="Soirée de fin de semestre" required>
       </div>
 
       <div class="form-group">
         <label for="description">Description</label>
-        <textarea id="description" name="description" rows="6"></textarea>
+        <textarea id="description" name="description" rows="6">Pour fêter la fin du semestre, retrouvons-nous au Comptoir pour une soirée entre étudiants.</textarea>
       </div>
 
       <div class="form-group">
@@ -89,27 +90,27 @@
 
       <div class="form-group">
         <label for="date">Date</label>
-        <input type="date" id="date" name="date" required>
+        <input type="date" id="date" name="date" value="2026-12-12" required>
       </div>
 
       <div class="form-group">
         <label for="heure">Heure</label>
-        <input type="time" id="heure" name="heure" required>
+        <input type="time" id="heure" name="heure" value="21:00" required>
       </div>
 
       <div class="form-group">
         <label for="prix">Prix (€) - 0 pour un événement gratuit</label>
-        <input type="number" id="prix" name="prix" min="0" step="0.01" value="0" required>
+        <input type="number" id="prix" name="prix" min="0" step="0.01" value="8.00" required>
       </div>
 
       <div class="form-group">
         <label for="places">Nombre de places</label>
-        <input type="number" id="places" name="places" min="1" required>
+        <input type="number" id="places" name="places" min="1" value="40" required>
       </div>
 
       <div class="form-group">
         <label>
-          <input type="checkbox" name="reserve_majeurs" value="1">
+          <input type="checkbox" name="reserve_majeurs" value="1" checked>
           Réservé aux majeurs
         </label>
       </div>
@@ -118,11 +119,11 @@
         <label for="statut">Statut</label>
         <select id="statut" name="statut" required>
           <option value="brouillon">Brouillon</option>
-          <option value="publie">Publié</option>
+          <option value="publie" selected>Publié</option>
         </select>
       </div>
 
-      <button type="submit" class="btn btn-primary">Créer l'événement</button>
+      <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
       <a href="mes-evenements.php" class="btn">Annuler</a>
     </form>
   </main>

@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mes inscriptions - Asso'Event</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Historique - Asso'Event</title>
+  <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="page-mes-inscriptions">
+<body class="page-historique">
 
   <header class="site-header">
     <div class="container header-inner">
@@ -14,8 +14,8 @@
       <nav class="nav-main" aria-label="Navigation principale">
         <ul>
           <li><a href="agenda.php">Agenda</a></li>
-          <li><a href="mes-inscriptions.php" class="active" aria-current="page">Mes inscriptions</a></li>
-          <li><a href="historique.php">Historique</a></li>
+          <li><a href="mes-inscriptions.php">Mes inscriptions</a></li>
+          <li><a href="historique.php" class="active" aria-current="page">Historique</a></li>
           <!-- Visible uniquement pour les organisateurs et administrateurs -->
           <li><a href="mes-evenements.php">Mes événements</a></li>
         </ul>
@@ -42,49 +42,36 @@
 
   <main class="container">
 
-    <h1>Mes inscriptions</h1>
-    <p class="subtitle">Vos inscriptions aux événements à venir.</p>
+    <h1>Historique</h1>
+    <p class="subtitle">Les événements passés auxquels vous avez participé.</p>
 
     <table class="table">
       <thead>
         <tr>
           <th scope="col">Événement</th>
+          <th scope="col">Catégorie</th>
           <th scope="col">Date</th>
           <th scope="col">Lieu</th>
-          <th scope="col">Statut</th>
-          <th scope="col">Action</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td><a href="evenement.php?id=1">Tournoi de futsal inter-promos</a></td>
-          <td><time datetime="2026-12-10T14:00">10 déc. 2026 à 14h00</time></td>
-          <td>Gymnase municipal</td>
-          <td><span class="badge badge-ok">Confirmée</span></td>
-          <td>
-            <form action="annuler-inscription.php" method="post">
-              <input type="hidden" name="inscription_id" value="1">
-              <button type="submit" class="btn">Annuler</button>
-            </form>
-          </td>
+          <td><a href="evenement.php?id=10">Rentrée des associations</a></td>
+          <td>Culture</td>
+          <td><time datetime="2026-09-18T17:00">18 sept. 2026 à 17h00</time></td>
+          <td>Foyer des étudiants</td>
         </tr>
         <tr>
-          <td><a href="evenement.php?id=2">Soirée de fin de semestre</a></td>
-          <td><time datetime="2026-12-12T21:00">12 déc. 2026 à 21h00</time></td>
-          <td>Le Comptoir, bar partenaire</td>
-          <td><span class="badge badge-warning">Liste d'attente - position 3</span></td>
-          <td>
-            <form action="annuler-inscription.php" method="post">
-              <input type="hidden" name="inscription_id" value="2">
-              <button type="submit" class="btn">Annuler</button>
-            </form>
-          </td>
+          <td><a href="evenement.php?id=11">Tournoi de pétanque</a></td>
+          <td>Sport</td>
+          <td><time datetime="2026-10-09T15:00">9 oct. 2026 à 15h00</time></td>
+          <td>Gymnase municipal</td>
         </tr>
       </tbody>
     </table>
 
-    <!-- Si aucune inscription à venir -->
-    <!-- <p class="empty">Vous n'avez aucune inscription à venir. <a href="agenda.php">Voir l'agenda</a></p> -->
+    <!-- Si aucun événement passé -->
+    <!-- <p class="empty">Vous n'avez participé à aucun événement pour le moment.</p> -->
   </main>
 
   <footer class="site-footer">
