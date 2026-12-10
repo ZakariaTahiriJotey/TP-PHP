@@ -32,7 +32,7 @@ $lienMenu = function (string $url, string $libelle) use ($pageActive): string {
 
   <header class="site-header">
     <div class="container header-inner">
-      <a href="index.php" class="logo">Asso'Event</a>
+      <span class="logo">Asso'Event</span>
 <?php if ($navPublique): ?>
       <nav class="nav-main" aria-label="Navigation principale">
         <ul>
@@ -71,7 +71,10 @@ $lienMenu = function (string $url, string $libelle) use ($pageActive): string {
             <li><span class="user-name"><?= e($utilisateurConnecte['prenom'] . ' · ' . $utilisateurConnecte['role']) ?></span></li>
           <?php endif; ?>
           <?= $lienMenu('mon-compte.php', 'Mon compte') ?>
-          <li><a href="deconnexion.php">Déconnexion</a></li>
+          <?php if ($utilisateurConnecte): ?>
+            <!-- Déconnexion : uniquement si quelqu'un est connecté -->
+            <li><a href="deconnexion.php">Déconnexion</a></li>
+          <?php endif; ?>
         </ul>
       </nav>
 <?php endif; ?>
