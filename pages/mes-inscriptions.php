@@ -24,6 +24,10 @@ $req = $pdo->prepare(
 );
 $req->execute([':id' => $utilisateurConnecte['id_utilisateur']]);
 $inscriptions = $req->fetchAll();
+
+// Message laissé par desinscrire.php après une désinscription (affiché une seule fois)
+$message = $_SESSION['message_mes_inscriptions'] ?? null;
+unset($_SESSION['message_mes_inscriptions']);
 ?>
 <?php
 $titrePage = 'Mes inscriptions';
@@ -33,6 +37,12 @@ require_once __DIR__ . '/../includes/header.php';
 
     <h1>Mes inscriptions</h1>
     <p class="subtitle">Vos inscriptions aux événements à venir.</p>
+
+    <?php if ($message): ?>
+      <div class="alert alert-<?= e($message['type']) ?>" role="status">
+        <?= e($message['texte']) ?>
+      </div>
+    <?php endif; ?>
 
     <?php if (empty($inscriptions)): ?>
       <p class="empty">Vous n'avez aucune inscription à venir. <a href="agenda.php">Voir l'agenda</a></p>
@@ -59,7 +69,8 @@ require_once __DIR__ . '/../includes/header.php';
           <td><?= e($insc['nom_lieu']) ?></td>
           <td><span class="badge <?= e($classe) ?>"><?= e($libelle) ?></span></td>
           <td>
-            <form action="annuler-inscription.php" method="post">
+            <form action="desinscrire.php" method="post">
+              <input type="hidden" name="retour" value="mes-inscriptions">
               <input type="hidden" name="inscription_id" value="<?= e($insc['id_inscription']) ?>">
               <button type="submit" class="btn">Annuler</button>
             </form>

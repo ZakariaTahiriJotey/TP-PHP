@@ -143,14 +143,14 @@ require_once __DIR__ . '/../includes/header.php';
 
         <?php elseif ($inscription && $inscription['statut_inscription'] === 'confirmee'): ?>
           <p><span class="badge badge-ok">Inscription confirmée</span></p>
-          <form action="annuler-inscription.php" method="post">
+          <form action="desinscrire.php" method="post">
             <input type="hidden" name="inscription_id" value="<?= e($inscription['id_inscription']) ?>">
             <button type="submit" class="btn">Annuler mon inscription</button>
           </form>
 
         <?php elseif ($inscription && $inscription['statut_inscription'] === 'liste_attente'): ?>
           <p><span class="badge badge-warning">Liste d'attente – position <?= e($positionAttente) ?></span></p>
-          <form action="annuler-inscription.php" method="post">
+          <form action="desinscrire.php" method="post">
             <input type="hidden" name="inscription_id" value="<?= e($inscription['id_inscription']) ?>">
             <button type="submit" class="btn">Annuler mon inscription</button>
           </form>
