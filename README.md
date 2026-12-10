@@ -1,3 +1,1 @@
-sinscrire.php
-deconnexion.php
-permissions !
+page de desinscription aux evenements | permissions
