@@ -29,3 +29,44 @@ function prix_fr($prix): string
     $decimales = floor($prix) == $prix ? 0 : 2;
     return number_format($prix, $decimales, ',', ' ') . ' €';
 }
+
+// Formate une date SQL en version courte : « 12 déc. 2026 à 21h00 » (ou « 12 déc. 2026 » sans l'heure).
+function date_courte(string $dateSql, bool $avecHeure = true): string
+{
+    $d = new DateTime($dateSql);
+    $texte = $d->format('j') . ' ' . mois_court($d) . ' ' . $d->format('Y');
+    return $avecHeure ? $texte . ' à ' . $d->format('H\hi') : $texte;
+}
+
+// Abréviation française du mois : « janv. », « févr. », « mai »…
+function mois_court(DateTime $d): string
+{
+    $mois = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    return $mois[(int) $d->format('n') - 1];
+}
+
+// Valeur pour l'attribut datetime de <time>.
+function date_iso(string $dateSql, bool $avecHeure = true): string
+{
+    return date($avecHeure ? 'Y-m-d\TH:i' : 'Y-m-d', strtotime($dateSql));
+}
+
+// Libellé et classe CSS du badge d'un statut d'inscription.
+function badge_inscription(string $statut): array
+{
+    return [
+        'confirmee' => ['Confirmée', 'badge-ok'],
+        'liste_attente' => ["Liste d'attente", 'badge-warning'],
+        'annulee' => ['Annulée', 'badge-full'],
+    ][$statut] ?? [$statut, 'badge-draft'];
+}
+
+// Libellé et classe CSS du badge d'un statut d'événement.
+function badge_evenement(string $statut): array
+{
+    return [
+        'publie' => ['Publié', 'badge-ok'],
+        'brouillon' => ['Brouillon', 'badge-draft'],
+        'annule' => ['Annulé', 'badge-full'],
+    ][$statut] ?? [$statut, 'badge-draft'];
+}

@@ -1,3 +1,39 @@
+<?php
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/fonctions.php';
+require_once __DIR__ . '/../includes/session.php';
+exiger_connexion($utilisateurConnecte);
+
+// Recette des événements publiés et terminés
+$recettes = $pdo->query(
+    'SELECT e.titre, e.date_debut, COUNT(i.id_inscription) AS nb_confirmes,
+            e.prix * COUNT(i.id_inscription) AS recette
+     FROM evenement e
+     LEFT JOIN inscription i ON e.id_evenement = i.id_evenement
+                            AND i.statut_inscription = \'confirmee\'
+     WHERE e.statut_evenement = \'publie\' AND e.date_fin < NOW()
+     GROUP BY e.id_evenement, e.titre, e.date_debut, e.prix
+     ORDER BY recette DESC'
+)->fetchAll();
+
+// Taux de remplissage (inscrits confirmés / places) des événements publiés, par catégorie
+$remplissage = $pdo->query(
+    'SELECT c.nom_categorie,
+            COALESCE(ROUND(100.0 * SUM(COALESCE(i.nb_confirmes, 0)) / NULLIF(SUM(e.nb_places), 0)), 0) AS taux
+     FROM categorie c
+     LEFT JOIN evenement e ON c.id_categorie = e.id_categorie
+                          AND e.statut_evenement = \'publie\'
+     LEFT JOIN (
+         SELECT id_evenement, COUNT(*) AS nb_confirmes
+         FROM inscription
+         WHERE statut_inscription = \'confirmee\'
+         GROUP BY id_evenement
+     ) i ON e.id_evenement = i.id_evenement
+     GROUP BY c.id_categorie, c.nom_categorie
+     ORDER BY taux DESC'
+)->fetchAll();
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -32,7 +68,9 @@
       </nav>
       <nav class="nav-user" aria-label="Navigation utilisateur">
         <ul>
-          <li><span class="user-name">Hugo · organisateur</span></li>
+          <?php if ($utilisateurConnecte): ?>
+            <li><span class="user-name"><?= e($utilisateurConnecte['prenom'] . ' · ' . $utilisateurConnecte['role']) ?></span></li>
+          <?php endif; ?>
           <li><a href="mon-compte.php">Mon compte</a></li>
           <li><a href="deconnexion.php">Déconnexion</a></li>
         </ul>
@@ -47,6 +85,9 @@
     <section aria-labelledby="recettes-titre">
       <h2 id="recettes-titre">Recette par événement passé</h2>
       <p class="subtitle">Événements publiés, de la recette la plus élevée à la plus faible.</p>
+      <?php if (empty($recettes)): ?>
+        <p class="empty">Aucun événement passé pour le moment.</p>
+      <?php else: ?>
       <table class="table">
         <thead>
           <tr>
@@ -57,26 +98,17 @@
           </tr>
         </thead>
         <tbody>
+          <?php foreach ($recettes as $ligne): ?>
           <tr>
-            <td>Soirée de rentrée</td>
-            <td><time datetime="2026-09-25">25 sept. 2026</time></td>
-            <td>60</td>
-            <td>480,00 €</td>
+            <td><?= e($ligne['titre']) ?></td>
+            <td><time datetime="<?= e(date_iso($ligne['date_debut'], false)) ?>"><?= e(date_courte($ligne['date_debut'], false)) ?></time></td>
+            <td><?= e($ligne['nb_confirmes']) ?></td>
+            <td><?= e(number_format((float) $ligne['recette'], 2, ',', ' ')) ?> €</td>
           </tr>
-          <tr>
-            <td>Sortie accrobranche</td>
-            <td><time datetime="2026-10-17">17 oct. 2026</time></td>
-            <td>18</td>
-            <td>270,00 €</td>
-          </tr>
-          <tr>
-            <td>Tournoi de pétanque</td>
-            <td><time datetime="2026-10-09">9 oct. 2026</time></td>
-            <td>20</td>
-            <td>0,00 €</td>
-          </tr>
+          <?php endforeach; ?>
         </tbody>
       </table>
+      <?php endif; ?>
     </section>
 
     <section aria-labelledby="remplissage-titre">
@@ -89,18 +121,12 @@
           </tr>
         </thead>
         <tbody>
+          <?php foreach ($remplissage as $ligne): ?>
           <tr>
-            <td>Soirée</td>
-            <td>92 %</td>
+            <td><?= e($ligne['nom_categorie']) ?></td>
+            <td><?= e((int) $ligne['taux']) ?> %</td>
           </tr>
-          <tr>
-            <td>Sortie</td>
-            <td>75 %</td>
-          </tr>
-          <tr>
-            <td>Sport</td>
-            <td>68 %</td>
-          </tr>
+          <?php endforeach; ?>
         </tbody>
       </table>
     </section>
