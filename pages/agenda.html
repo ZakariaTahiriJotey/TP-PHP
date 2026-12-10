@@ -42,10 +42,6 @@
 
   <main class="container">
 
-    <div class="alert alert-success" role="status">
-      Votre inscription au « Tournoi de futsal inter-promos » est confirmée.
-    </div>
-
     <div class="page-head">
       <div>
         <h1>Agenda</h1>
