@@ -1,9 +1,65 @@
+<?php
+session_start();
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/fonctions.php';
+
+// Événement demandé : evenement.php?id=ID
+$idEvenement = (int) ($_GET['id'] ?? 0);
+
+$req = $pdo->prepare(
+    'SELECT e.*, l.nom_lieu, l.adresse, l.ville, c.nom_categorie,
+            u.prenom AS organisateur_prenom, u.nom_utilisateur AS organisateur_nom,
+            (SELECT COUNT(*) FROM inscription i
+              WHERE i.id_evenement = e.id_evenement AND i.statut_inscription = \'confirmee\') AS nb_inscrits
+     FROM evenement e
+     JOIN lieu l ON l.id_lieu = e.id_lieu
+     JOIN categorie c ON c.id_categorie = e.id_categorie
+     JOIN utilisateur u ON u.id_utilisateur = e.id_utilisateur
+     WHERE e.id_evenement = :id'
+);
+$req->execute([':id' => $idEvenement]);
+$evenement = $req->fetch();
+
+if (!$evenement) {
+    http_response_code(404);
+}
+
+$placesRestantes = $evenement ? $evenement['nb_places'] - $evenement['nb_inscrits'] : 0;
+
+// Situation de l'utilisateur connecté (si une session existe)
+$idUtilisateur = $_SESSION['id_utilisateur'] ?? null;
+$inscription = null;
+$positionAttente = null;
+$estMineur = false;
+
+if ($evenement && $idUtilisateur) {
+    $req = $pdo->prepare('SELECT id_inscription, statut_inscription, date_inscription FROM inscription WHERE id_utilisateur = :u AND id_evenement = :e');
+    $req->execute([':u' => $idUtilisateur, ':e' => $idEvenement]);
+    $inscription = $req->fetch() ?: null;
+
+    if ($inscription && $inscription['statut_inscription'] === 'liste_attente') {
+        $req = $pdo->prepare(
+            'SELECT COUNT(*) FROM inscription
+             WHERE id_evenement = :e AND statut_inscription = \'liste_attente\' AND date_inscription <= :d'
+        );
+        $req->execute([':e' => $idEvenement, ':d' => $inscription['date_inscription']]);
+        $positionAttente = (int) $req->fetchColumn();
+    }
+
+    $req = $pdo->prepare('SELECT TIMESTAMPDIFF(YEAR, date_naissance, :debut) < 18 FROM utilisateur WHERE id_utilisateur = :u');
+    $req->execute([':debut' => $evenement['date_debut'], ':u' => $idUtilisateur]);
+    $estMineur = (bool) $req->fetchColumn();
+}
+
+$titrePage = $evenement ? $evenement['titre'] : 'Événement introuvable';
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Soirée de fin de semestre - Asso'Event</title>
+  <title><?= e($titrePage) ?> - Asso'Event</title>
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="page-evenement">
@@ -44,100 +100,109 @@
 
     <p class="breadcrumb"><a href="agenda.php">← Retour à l'agenda</a></p>
 
+    <?php if (!$evenement): ?>
+      <h1>Événement introuvable</h1>
+      <p class="alert alert-error" role="alert">Cet événement n'existe pas ou a été supprimé.</p>
+    <?php else: ?>
     <article class="event-detail">
       <header class="event-detail-head">
         <div class="event-meta">
-          <span class="event-category">Soirée</span>
-          <span class="badge badge-age">Réservé aux majeurs</span>
-          <!-- Uniquement si l'événement est un brouillon (visible par son organisateur et les administrateurs) -->
-          <span class="badge badge-draft">Brouillon</span>
+          <span class="event-category"><?= e($evenement['nom_categorie']) ?></span>
+          <?php if ($evenement['reserve_majeurs']): ?>
+            <span class="badge badge-age">Réservé aux majeurs</span>
+          <?php endif; ?>
+          <?php if ($evenement['statut_evenement'] === 'brouillon'): ?>
+            <span class="badge badge-draft">Brouillon</span>
+          <?php elseif ($evenement['statut_evenement'] === 'annule'): ?>
+            <span class="badge badge-full">Annulé</span>
+          <?php endif; ?>
         </div>
-        <h1>Soirée de fin de semestre</h1>
+        <h1><?= e($evenement['titre']) ?></h1>
       </header>
 
       <dl class="event-facts">
         <dt>Date</dt>
-        <dd><time datetime="2026-12-12T21:00">Samedi 12 décembre 2026 à 21h00</time></dd>
+        <dd>
+          <time datetime="<?= e(date('Y-m-d\TH:i', strtotime($evenement['date_debut']))) ?>"><?= e(date_fr($evenement['date_debut'])) ?></time>
+          <br>jusqu'au <time datetime="<?= e(date('Y-m-d\TH:i', strtotime($evenement['date_fin']))) ?>"><?= e(lcfirst(date_fr($evenement['date_fin']))) ?></time>
+        </dd>
 
         <dt>Lieu</dt>
         <dd>
-          <strong>Le Comptoir, bar partenaire</strong>
+          <strong><?= e($evenement['nom_lieu']) ?></strong>
           <address>
-            14 rue de la République<br>
-            69002 Lyon
+            <?= e($evenement['adresse']) ?><br>
+            <?= e($evenement['ville']) ?>
           </address>
         </dd>
 
         <dt>Organisateur</dt>
-        <dd>Hugo</dd>
+        <dd><?= e($evenement['organisateur_prenom'] . ' ' . $evenement['organisateur_nom']) ?></dd>
 
         <dt>Prix</dt>
-        <dd>8 €</dd>
+        <dd><?= e(prix_fr($evenement['prix'])) ?></dd>
 
         <dt>Places</dt>
-        <dd><span class="badge badge-full">Complet</span></dd>
+        <dd>
+          <?php if ($placesRestantes > 0): ?>
+            <?= e($placesRestantes) ?> place<?= $placesRestantes > 1 ? 's' : '' ?> restante<?= $placesRestantes > 1 ? 's' : '' ?> sur <?= e($evenement['nb_places']) ?>
+          <?php else: ?>
+            <span class="badge badge-full">Complet</span>
+          <?php endif; ?>
+        </dd>
       </dl>
 
-      <section class="event-description">
-        <h2>Description</h2>
-        <p>Pour fêter la fin du semestre, retrouvons-nous au Comptoir pour une soirée entre étudiants.</p>
-      </section>
+      <?php if (!empty($evenement['description'])): ?>
+        <section class="event-description">
+          <h2>Description</h2>
+          <p><?= nl2br(e($evenement['description'])) ?></p>
+        </section>
+      <?php endif; ?>
 
       <section class="event-registration" aria-labelledby="inscription-titre">
         <h2 id="inscription-titre">Inscription</h2>
 
-        <!-- Afficher UN SEUL des cas suivants selon la situation -->
+        <?php if ($evenement['statut_evenement'] !== 'publie'): ?>
+          <p>Les inscriptions ne sont pas ouvertes pour cet événement.</p>
 
-        <!-- Cas 1 : visiteur non connecté -->
-        <!--
-        <p>Vous devez être connecté pour vous inscrire.</p>
-        <p><a href="connexion.php" class="btn btn-primary">Se connecter</a> <a href="inscription.php" class="btn">Créer un compte</a></p>
-        -->
+        <?php elseif (!$idUtilisateur): ?>
+          <p>Vous devez être connecté pour vous inscrire.</p>
+          <p><a href="connexion.php" class="btn btn-primary">Se connecter</a> <a href="inscription.php" class="btn">Créer un compte</a></p>
 
-        <!-- Cas 2 : connecté, pas encore inscrit, des places restantes -->
-        <!--
-        <form action="sinscrire.php" method="post">
-          <input type="hidden" name="evenement_id" value="2">
-          <button type="submit" class="btn btn-primary">S'inscrire</button>
-        </form>
-        -->
+        <?php elseif ($inscription && $inscription['statut_inscription'] === 'confirmee'): ?>
+          <p><span class="badge badge-ok">Inscription confirmée</span></p>
+          <form action="annuler-inscription.php" method="post">
+            <input type="hidden" name="inscription_id" value="<?= e($inscription['id_inscription']) ?>">
+            <button type="submit" class="btn">Annuler mon inscription</button>
+          </form>
 
-        <!-- Cas 3 : connecté, pas encore inscrit, événement complet -->
-        <form action="sinscrire.php" method="post">
-          <input type="hidden" name="evenement_id" value="2">
-          <p>Cet événement est complet. Vous pouvez rejoindre la liste d'attente.</p>
-          <button type="submit" class="btn btn-primary">Rejoindre la liste d'attente</button>
-        </form>
+        <?php elseif ($inscription && $inscription['statut_inscription'] === 'liste_attente'): ?>
+          <p><span class="badge badge-warning">Liste d'attente – position <?= e($positionAttente) ?></span></p>
+          <form action="annuler-inscription.php" method="post">
+            <input type="hidden" name="inscription_id" value="<?= e($inscription['id_inscription']) ?>">
+            <button type="submit" class="btn">Annuler mon inscription</button>
+          </form>
 
-        <!-- Cas 4 : déjà inscrit, inscription confirmée -->
-        <!--
-        <p><span class="badge badge-ok">Inscription confirmée</span></p>
-        <form action="annuler-inscription.php" method="post">
-          <input type="hidden" name="inscription_id" value="12">
-          <button type="submit" class="btn">Annuler mon inscription</button>
-        </form>
-        -->
+        <?php elseif ($evenement['reserve_majeurs'] && $estMineur): ?>
+          <p class="alert alert-error" role="alert">Cet événement est réservé aux personnes majeures.</p>
 
-        <!-- Cas 5 : déjà inscrit, en liste d'attente -->
-        <!--
-        <p><span class="badge badge-warning">Liste d'attente – position 3</span></p>
-        <form action="annuler-inscription.php" method="post">
-          <input type="hidden" name="inscription_id" value="12">
-          <button type="submit" class="btn">Annuler mon inscription</button>
-        </form>
-        -->
-
-        <!-- Cas 6 : inscription annulée (possibilité de se réinscrire) -->
-        <!--
-        <p><span class="badge badge-full">Inscription annulée</span></p>
-        -->
-
-        <!-- Cas 7 : connecté mais mineur sur un événement réservé aux majeurs -->
-        <!--
-        <p class="alert alert-error" role="alert">Cet événement est réservé aux personnes majeures.</p>
-        -->
+        <?php else: ?>
+          <?php if ($inscription && $inscription['statut_inscription'] === 'annulee'): ?>
+            <p><span class="badge badge-full">Inscription annulée</span></p>
+          <?php endif; ?>
+          <form action="sinscrire.php" method="post">
+            <input type="hidden" name="evenement_id" value="<?= e($evenement['id_evenement']) ?>">
+            <?php if ($placesRestantes > 0): ?>
+              <button type="submit" class="btn btn-primary">S'inscrire</button>
+            <?php else: ?>
+              <p>Cet événement est complet. Vous pouvez rejoindre la liste d'attente.</p>
+              <button type="submit" class="btn btn-primary">Rejoindre la liste d'attente</button>
+            <?php endif; ?>
+          </form>
+        <?php endif; ?>
       </section>
     </article>
+    <?php endif; ?>
   </main>
 
   <footer class="site-footer">

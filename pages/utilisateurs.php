@@ -1,3 +1,32 @@
+<?php
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/fonctions.php';
+
+$roles = ['membre' => 'Membre', 'organisateur' => 'Organisateur', 'administrateur' => 'Administrateur'];
+$message = '';
+$typeMessage = 'success';
+
+// Changement de rôle d'un utilisateur
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $id = (int) ($_POST['utilisateur_id'] ?? 0);
+    $role = $_POST['role'] ?? '';
+    if ($id > 0 && isset($roles[$role])) {
+        $req = $pdo->prepare('UPDATE utilisateur SET role = :role WHERE id_utilisateur = :id');
+        $req->execute([':role' => $role, ':id' => $id]);
+        $message = 'Le rôle a été mis à jour.';
+    } else {
+        $typeMessage = 'error';
+        $message = 'Rôle invalide.';
+    }
+}
+
+$utilisateurs = $pdo->query(
+    'SELECT id_utilisateur, prenom, nom_utilisateur, email, role
+     FROM utilisateur
+     ORDER BY nom_utilisateur, prenom'
+)->fetchAll();
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -44,6 +73,12 @@
 
     <h1>Utilisateurs</h1>
 
+    <?php if ($message !== ''): ?>
+      <div class="alert alert-<?= e($typeMessage) ?>" role="alert">
+        <?= e($message) ?>
+      </div>
+    <?php endif; ?>
+
     <table class="table">
       <thead>
         <tr>
@@ -53,54 +88,26 @@
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td>Hugo Dupont</td>
-          <td>hugo.dupont@exemple.fr</td>
-          <td>
-            <form action="changer-role.php" method="post" class="form-inline">
-              <input type="hidden" name="utilisateur_id" value="1">
-              <label for="role-1" class="visually-hidden">Rôle de Hugo Dupont</label>
-              <select id="role-1" name="role">
-              <option value="membre">Membre</option>
-              <option value="organisateur" selected>Organisateur</option>
-              <option value="administrateur">Administrateur</option>
-              </select>
-              <button type="submit" class="btn">Enregistrer</button>
-            </form>
-          </td>
-        </tr>
-        <tr>
-          <td>Camille Martin</td>
-          <td>camille.martin@exemple.fr</td>
-          <td>
-            <form action="changer-role.php" method="post" class="form-inline">
-              <input type="hidden" name="utilisateur_id" value="2">
-              <label for="role-2" class="visually-hidden">Rôle de Camille Martin</label>
-              <select id="role-2" name="role">
-              <option value="membre" selected>Membre</option>
-              <option value="organisateur">Organisateur</option>
-              <option value="administrateur">Administrateur</option>
-              </select>
-              <button type="submit" class="btn">Enregistrer</button>
-            </form>
-          </td>
-        </tr>
-        <tr>
-          <td>Admin Asso</td>
-          <td>admin@exemple.fr</td>
-          <td>
-            <form action="changer-role.php" method="post" class="form-inline">
-              <input type="hidden" name="utilisateur_id" value="3">
-              <label for="role-3" class="visually-hidden">Rôle de Admin Asso</label>
-              <select id="role-3" name="role">
-              <option value="membre">Membre</option>
-              <option value="organisateur">Organisateur</option>
-              <option value="administrateur" selected>Administrateur</option>
-              </select>
-              <button type="submit" class="btn">Enregistrer</button>
-            </form>
-          </td>
-        </tr>
+        <?php foreach ($utilisateurs as $u):
+            $nomComplet = $u['prenom'] . ' ' . $u['nom_utilisateur'];
+            $id = $u['id_utilisateur']; ?>
+          <tr>
+            <td><?= e($nomComplet) ?></td>
+            <td><?= e($u['email']) ?></td>
+            <td>
+              <form action="utilisateurs.php" method="post" class="form-inline">
+                <input type="hidden" name="utilisateur_id" value="<?= e($id) ?>">
+                <label for="role-<?= e($id) ?>" class="visually-hidden">Rôle de <?= e($nomComplet) ?></label>
+                <select id="role-<?= e($id) ?>" name="role">
+                  <?php foreach ($roles as $valeur => $libelle): ?>
+                    <option value="<?= e($valeur) ?>"<?= $u['role'] === $valeur ? ' selected' : '' ?>><?= e($libelle) ?></option>
+                  <?php endforeach; ?>
+                </select>
+                <button type="submit" class="btn">Enregistrer</button>
+              </form>
+            </td>
+          </tr>
+        <?php endforeach; ?>
       </tbody>
     </table>
   </main>
