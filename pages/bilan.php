@@ -34,8 +34,7 @@ $remplissage = $pdo->query(
      GROUP BY c.id_categorie, c.nom_categorie
      ORDER BY taux DESC'
 )->fetchAll();
-?>
-<?php
+
 $titrePage = 'Bilan';
 require_once __DIR__ . '/../includes/header.php';
 ?>

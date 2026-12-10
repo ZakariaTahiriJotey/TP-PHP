@@ -26,10 +26,9 @@ $req->execute([':id' => $utilisateurConnecte['id_utilisateur']]);
 $inscriptions = $req->fetchAll();
 
 // Message laissé par desinscrire.php après une désinscription (affiché une seule fois)
-$message = $_SESSION['message_mes_inscriptions'] ?? null;
-unset($_SESSION['message_mes_inscriptions']);
-?>
-<?php
+// Message laissé par desinscrire.php (affiché ici plutôt que sous le menu)
+$message = lire_message();
+
 $titrePage = 'Mes inscriptions';
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -70,6 +69,7 @@ require_once __DIR__ . '/../includes/header.php';
           <td><span class="badge <?= e($classe) ?>"><?= e($libelle) ?></span></td>
           <td>
             <form action="desinscrire.php" method="post">
+              <?= champ_csrf() ?>
               <input type="hidden" name="retour" value="mes-inscriptions">
               <input type="hidden" name="inscription_id" value="<?= e($insc['id_inscription']) ?>">
               <button type="submit" class="btn">Annuler</button>

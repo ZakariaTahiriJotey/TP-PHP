@@ -80,4 +80,10 @@ $lienMenu = function (string $url, string $libelle) use ($pageActive): string {
 <?php endif; ?>
     </div>
   </header>
+<?php
+// Message « flash » laissé par la page précédente (après une redirection)
+$messageFlash = lire_message();
+if ($messageFlash): ?>
+  <div class="container message-flash"><?= alerte($messageFlash) ?></div>
+<?php endif; ?>
 

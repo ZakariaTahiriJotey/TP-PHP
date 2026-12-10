@@ -35,8 +35,7 @@ $sections = [
     'liste_attente' => ['attente-titre', "Liste d'attente"],
     'annulee' => ['annules-titre', 'Inscriptions annulées'],
 ];
-?>
-<?php
+
 $titrePage = 'Liste des inscrits';
 $pageActive = 'mes-evenements.php';
 require_once __DIR__ . '/../includes/header.php';

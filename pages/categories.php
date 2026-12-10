@@ -12,16 +12,20 @@ $typeMessage = 'success';
 
 // Traitement des formulaires (ajouter / renommer / supprimer)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    exiger_csrf($utilisateurConnecte);
     $action = $_POST['action'] ?? '';
     $nom = trim($_POST['nom'] ?? '');
     $id = (int) ($_POST['categorie_id'] ?? 0);
 
     try {
-        if ($action === 'ajouter' && $nom !== '') {
+        if (in_array($action, ['ajouter', 'renommer'], true) && ($nom === '' || mb_strlen($nom) > 50)) {
+            $typeMessage = 'error';
+            $message = 'Le nom de la catégorie est obligatoire et limité à 50 caractères.';
+        } elseif ($action === 'ajouter') {
             $req = $pdo->prepare('INSERT INTO categorie (nom_categorie) VALUES (:nom)');
             $req->execute([':nom' => $nom]);
             $message = 'La catégorie a été ajoutée.';
-        } elseif ($action === 'renommer' && $id > 0 && $nom !== '') {
+        } elseif ($action === 'renommer' && $id > 0) {
             $req = $pdo->prepare('UPDATE categorie SET nom_categorie = :nom WHERE id_categorie = :id');
             $req->execute([':nom' => $nom, ':id' => $id]);
             $message = 'La catégorie a été renommée.';
@@ -45,8 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $categories = $pdo->query('SELECT id_categorie, nom_categorie FROM categorie ORDER BY nom_categorie')->fetchAll();
-?>
-<?php
+
 $titrePage = 'Catégories';
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -72,6 +75,7 @@ require_once __DIR__ . '/../includes/header.php';
           <tr>
             <td>
               <form action="categories.php" method="post" class="form-inline">
+                <?= champ_csrf() ?>
                 <input type="hidden" name="action" value="renommer">
                 <input type="hidden" name="categorie_id" value="<?= e($categorie['id_categorie']) ?>">
                 <label for="categorie-<?= e($categorie['id_categorie']) ?>" class="visually-hidden">Nom de la catégorie</label>
@@ -81,6 +85,7 @@ require_once __DIR__ . '/../includes/header.php';
             </td>
             <td>
               <form action="categories.php" method="post">
+                <?= champ_csrf() ?>
                 <input type="hidden" name="action" value="supprimer">
                 <input type="hidden" name="categorie_id" value="<?= e($categorie['id_categorie']) ?>">
                 <button type="submit" class="btn btn-danger">Supprimer</button>
@@ -97,6 +102,7 @@ require_once __DIR__ . '/../includes/header.php';
     <section aria-labelledby="ajout-categorie-titre">
       <h2 id="ajout-categorie-titre">Ajouter une catégorie</h2>
       <form action="categories.php" method="post" class="form">
+        <?= champ_csrf() ?>
         <input type="hidden" name="action" value="ajouter">
 
         <div class="form-group">

@@ -14,6 +14,7 @@ $erreur = '';
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    exiger_csrf($utilisateurConnecte);
     $email = trim($_POST['email'] ?? '');
     $req = $pdo->prepare('SELECT id_utilisateur, mot_de_passe FROM utilisateur WHERE email = :email');
     $req->execute([':email' => $email]);
@@ -27,8 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $erreur = 'Adresse e-mail ou mot de passe incorrect.';
 }
-?>
-<?php
+
 $titrePage = 'Connexion';
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -43,6 +43,7 @@ require_once __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 
     <form action="connexion.php" method="post" class="form">
+      <?= champ_csrf() ?>
       <div class="form-group">
         <label for="email">Adresse e-mail</label>
         <input type="email" id="email" name="email" value="<?= e($email) ?>" required>

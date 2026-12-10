@@ -31,8 +31,7 @@ $req->execute($parametres);
 $evenements = $req->fetchAll();
 
 $peutCreer = $utilisateurConnecte && in_array($utilisateurConnecte['role'], ['organisateur', 'administrateur'], true);
-?>
-<?php
+
 $titrePage = 'Agenda';
 require_once __DIR__ . '/../includes/header.php';
 ?>
