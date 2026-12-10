@@ -7,7 +7,7 @@ require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
 require_once __DIR__ . '/../includes/session.php';
 
-exiger_connexion($utilisateurConnecte);
+$utilisateurConnecte = exiger_connexion($utilisateurConnecte);
 
 // Seul l'envoi du formulaire est accepté
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -25,6 +25,9 @@ function retour_evenement(int $idEvenement, string $type, string $message): void
     header('Location: evenement.php?id=' . $idEvenement);
     exit;
 }
+
+// Statut de la nouvelle inscription, fixé plus bas selon les places restantes
+$statut = 'confirmee';
 
 try {
     // Transaction : le nombre de places est vérifié et l'inscription enregistrée

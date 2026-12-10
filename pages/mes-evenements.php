@@ -3,7 +3,7 @@ require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
 require_once __DIR__ . '/../includes/session.php';
-exiger_connexion($utilisateurConnecte);
+$utilisateurConnecte = exiger_connexion($utilisateurConnecte);
 
 // Événements organisés par l'utilisateur, avec le nombre d'inscrits par statut
 $req = $pdo->prepare(

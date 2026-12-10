@@ -16,11 +16,15 @@ if (!empty($_SESSION['id_utilisateur'])) {
     }
 }
 
-// Redirige vers la page de connexion si personne n'est connecté.
-function exiger_connexion(?array $utilisateur): void
+// Redirige vers la page de connexion si personne n'est connecté,
+// sinon renvoie l'utilisateur (jamais null).
+// À utiliser ainsi : $utilisateurConnecte = exiger_connexion($utilisateurConnecte);
+// L'affectation indique à l'éditeur que la variable contient bien un tableau ensuite.
+function exiger_connexion(?array $utilisateur): array
 {
     if (!$utilisateur) {
         header('Location: connexion.php');
         exit;
     }
+    return $utilisateur;
 }
