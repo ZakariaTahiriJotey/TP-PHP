@@ -11,14 +11,27 @@ $roles = ['membre' => 'Membre', 'organisateur' => 'Organisateur', 'administrateu
 $message = '';
 $typeMessage = 'success';
 
+// Indique si l'utilisateur organise au moins un événement.
+function organise_des_evenements(PDO $pdo, int $idUtilisateur): bool
+{
+    $req = $pdo->prepare('SELECT COUNT(*) FROM evenement WHERE id_utilisateur = :id');
+    $req->execute([':id' => $idUtilisateur]);
+    return $req->fetchColumn() > 0;
+}
+
 // Changement de rôle d'un utilisateur
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    exiger_csrf($utilisateurConnecte);
     $id = (int) ($_POST['utilisateur_id'] ?? 0);
     $role = $_POST['role'] ?? '';
     if ($id === (int) $utilisateurConnecte['id_utilisateur']) {
         // Évite qu'un administrateur se retire ses propres droits par erreur
         $typeMessage = 'error';
         $message = 'Vous ne pouvez pas modifier votre propre rôle.';
+    } elseif ($role === 'membre' && organise_des_evenements($pdo, $id)) {
+        // Un simple membre ne peut pas gérer d'événements : il les perdrait de vue
+        $typeMessage = 'error';
+        $message = 'Cet utilisateur organise des événements : il doit rester organisateur ou administrateur.';
     } elseif ($id > 0 && isset($roles[$role])) {
         $req = $pdo->prepare('UPDATE utilisateur SET role = :role WHERE id_utilisateur = :id');
         $req->execute([':role' => $role, ':id' => $id]);
@@ -34,8 +47,7 @@ $utilisateurs = $pdo->query(
      FROM utilisateur
      ORDER BY nom_utilisateur, prenom'
 )->fetchAll();
-?>
-<?php
+
 $titrePage = 'Utilisateurs';
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -66,6 +78,7 @@ require_once __DIR__ . '/../includes/header.php';
             <td><?= e($u['email']) ?></td>
             <td>
               <form action="utilisateurs.php" method="post" class="form-inline">
+                <?= champ_csrf() ?>
                 <input type="hidden" name="utilisateur_id" value="<?= e($id) ?>">
                 <label for="role-<?= e($id) ?>" class="visually-hidden">Rôle de <?= e($nomComplet) ?></label>
                 <select id="role-<?= e($id) ?>" name="role">

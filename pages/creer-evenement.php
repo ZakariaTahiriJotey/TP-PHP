@@ -3,22 +3,39 @@ require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
 require_once __DIR__ . '/../includes/session.php';
+require_once __DIR__ . '/../includes/validation.php';
 // Page réservée aux organisateurs et administrateurs
 $utilisateurConnecte = exiger_role($utilisateurConnecte, 'organisateur', 'administrateur');
 
 // Catégories et lieux proposés dans les listes déroulantes
 $categories = $pdo->query('SELECT id_categorie, nom_categorie FROM categorie ORDER BY nom_categorie')->fetchAll();
-$lieux = $pdo->query('SELECT id_lieu, nom_lieu FROM lieu ORDER BY nom_lieu')->fetchAll();
+$lieux = $pdo->query('SELECT id_lieu, nom_lieu, capacite_max FROM lieu ORDER BY nom_lieu')->fetchAll();
+
+$evenement = null;            // création : pas d'événement existant
+$saisie = saisie_evenement(); // valeurs envoyées, ou champs vides
 $erreurs = [];
 
-// Valeurs par défaut du formulaire
-$valeurs = [
-    'titre' => '', 'description' => '', 'id_categorie' => 0, 'id_lieu' => 0,
-    'date' => '', 'heure' => '', 'prix' => 0, 'nb_places' => '',
-    'reserve_majeurs' => false, 'statut_evenement' => 'brouillon',
-];
-?>
-<?php
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    exiger_csrf($utilisateurConnecte);
+    $erreurs = valider_evenement($pdo, $saisie, null, $donnees);
+
+    if (!$erreurs) {
+        $req = $pdo->prepare(
+            'INSERT INTO evenement (id_utilisateur, titre, description, date_debut, date_fin, prix,
+                                    nb_places, reserve_majeurs, statut_evenement, id_lieu, id_categorie)
+             VALUES (:organisateur, :titre, :description, :date_debut, :date_fin, :prix,
+                     :nb_places, :reserve_majeurs, :statut, :id_lieu, :id_categorie)'
+        );
+        $req->execute($donnees + [
+            ':organisateur' => $utilisateurConnecte['id_utilisateur'],
+            ':statut' => $saisie['statut'],
+        ]);
+        definir_message('success', 'L\'événement « ' . $saisie['titre'] . ' » a été créé.');
+        header('Location: mes-evenements.php');
+        exit;
+    }
+}
+
 $titrePage = 'Créer un événement';
 $pageActive = 'mes-evenements.php';
 require_once __DIR__ . '/../includes/header.php';
@@ -28,84 +45,9 @@ require_once __DIR__ . '/../includes/header.php';
     <p class="breadcrumb"><a href="mes-evenements.php">← Retour à mes événements</a></p>
     <h1>Créer un événement</h1>
 
-    <?php if (!empty($erreurs)): ?>
-      <div class="alert alert-error" role="alert">
-        <ul>
-          <?php foreach ($erreurs as $erreur): ?>
-            <li><?= e($erreur) ?></li>
-          <?php endforeach; ?>
-        </ul>
-      </div>
-    <?php endif; ?>
-
-    <form action="creer-evenement.php" method="post" class="form">
-      <div class="form-group">
-        <label for="titre">Titre</label>
-        <input type="text" id="titre" name="titre" value="<?= e($valeurs['titre']) ?>" required>
-      </div>
-
-      <div class="form-group">
-        <label for="description">Description</label>
-        <textarea id="description" name="description" rows="6"><?= e($valeurs['description']) ?></textarea>
-      </div>
-
-      <div class="form-group">
-        <label for="categorie_id">Catégorie</label>
-        <select id="categorie_id" name="categorie_id" required>
-          <option value="">— Choisir une catégorie —</option>
-          <?php foreach ($categories as $categorie): ?>
-            <option value="<?= e($categorie['id_categorie']) ?>"<?= (int) $valeurs['id_categorie'] === (int) $categorie['id_categorie'] ? ' selected' : '' ?>><?= e($categorie['nom_categorie']) ?></option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="lieu_id">Lieu</label>
-        <select id="lieu_id" name="lieu_id" required>
-          <option value="">— Choisir un lieu —</option>
-          <?php foreach ($lieux as $lieu): ?>
-            <option value="<?= e($lieu['id_lieu']) ?>"<?= (int) $valeurs['id_lieu'] === (int) $lieu['id_lieu'] ? ' selected' : '' ?>><?= e($lieu['nom_lieu']) ?></option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="date">Date</label>
-        <input type="date" id="date" name="date" value="<?= e($valeurs['date']) ?>" required>
-      </div>
-
-      <div class="form-group">
-        <label for="heure">Heure</label>
-        <input type="time" id="heure" name="heure" value="<?= e($valeurs['heure']) ?>" required>
-      </div>
-
-      <div class="form-group">
-        <label for="prix">Prix (€) - 0 pour un événement gratuit</label>
-        <input type="number" id="prix" name="prix" min="0" step="0.01" value="<?= e($valeurs['prix']) ?>" required>
-      </div>
-
-      <div class="form-group">
-        <label for="places">Nombre de places</label>
-        <input type="number" id="places" name="places" min="1" value="<?= e($valeurs['nb_places']) ?>" required>
-      </div>
-
-      <div class="form-group">
-        <label>
-          <input type="checkbox" name="reserve_majeurs" value="1"<?= $valeurs['reserve_majeurs'] ? ' checked' : '' ?>>
-          Réservé aux majeurs
-        </label>
-      </div>
-
-      <div class="form-group">
-        <label for="statut">Statut</label>
-        <select id="statut" name="statut" required>
-          <option value="brouillon"<?= $valeurs['statut_evenement'] === 'brouillon' ? ' selected' : '' ?>>Brouillon</option>
-          <option value="publie"<?= $valeurs['statut_evenement'] === 'publie' ? ' selected' : '' ?>>Publié</option>
-        </select>
-      </div>
-
-      <button type="submit" class="btn btn-primary">Créer l'événement</button>
-      <a href="mes-evenements.php" class="btn">Annuler</a>
-    </form>
+    <?php
+    $libelleBouton = 'Créer l\'événement';
+    require __DIR__ . '/../includes/formulaire-evenement.php';
+    ?>
   </main>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

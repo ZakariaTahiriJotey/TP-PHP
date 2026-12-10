@@ -34,6 +34,8 @@ if (!$evenement) {
 }
 
 $placesRestantes = $evenement ? $evenement['nb_places'] - $evenement['nb_inscrits'] : 0;
+// Une fois l'événement commencé, on ne peut plus ni s'inscrire ni se désinscrire
+$commence = $evenement && new DateTime($evenement['date_debut']) <= new DateTime();
 
 // Situation de l'utilisateur connecté (si une session existe)
 $idUtilisateur = $utilisateurConnecte['id_utilisateur'] ?? null;
@@ -49,9 +51,12 @@ if ($evenement && $idUtilisateur) {
     if ($inscription && $inscription['statut_inscription'] === 'liste_attente') {
         $req = $pdo->prepare(
             'SELECT COUNT(*) FROM inscription
-             WHERE id_evenement = :e AND statut_inscription = \'liste_attente\' AND date_inscription <= :d'
+             WHERE id_evenement = :e AND statut_inscription = \'liste_attente\'
+               AND (date_inscription < :d OR (date_inscription = :d2 AND id_inscription <= :i))'
         );
-        $req->execute([':e' => $idEvenement, ':d' => $inscription['date_inscription']]);
+        // Même calcul que mes-inscriptions.php : à date égale, la première inscription enregistrée passe devant
+        $req->execute([':e' => $idEvenement, ':d' => $inscription['date_inscription'],
+            ':d2' => $inscription['date_inscription'], ':i' => $inscription['id_inscription']]);
         $positionAttente = (int) $req->fetchColumn();
     }
 
@@ -62,11 +67,9 @@ if ($evenement && $idUtilisateur) {
 
 $titrePage = $evenement ? $evenement['titre'] : 'Événement introuvable';
 
-// Message laissé par sinscrire.php après une tentative d'inscription (affiché une seule fois)
-$messageInscription = $_SESSION['message_evenement'] ?? null;
-unset($_SESSION['message_evenement']);
-?>
-<?php
+// Message laissé par sinscrire.php ou desinscrire.php (affiché ici plutôt que sous le menu)
+$messageInscription = lire_message();
+
 $pageActive = 'agenda.php'; // page rattachée à l'agenda dans le menu
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -145,6 +148,13 @@ require_once __DIR__ . '/../includes/header.php';
         <?php if ($evenement['statut_evenement'] !== 'publie'): ?>
           <p>Les inscriptions ne sont pas ouvertes pour cet événement.</p>
 
+        <?php elseif ($commence): ?>
+          <?php if ($inscription && $inscription['statut_inscription'] !== 'annulee'):
+              [$libelle, $classe] = badge_inscription($inscription['statut_inscription']); ?>
+            <p><span class="badge <?= e($classe) ?>"><?= e($libelle) ?></span></p>
+          <?php endif; ?>
+          <p>Cet événement a déjà commencé : les inscriptions sont closes.</p>
+
         <?php elseif (!$idUtilisateur): ?>
           <p>Vous devez être connecté pour vous inscrire.</p>
           <p><a href="connexion.php" class="btn btn-primary">Se connecter</a> <a href="inscription.php" class="btn">Créer un compte</a></p>
@@ -152,6 +162,7 @@ require_once __DIR__ . '/../includes/header.php';
         <?php elseif ($inscription && $inscription['statut_inscription'] === 'confirmee'): ?>
           <p><span class="badge badge-ok">Inscription confirmée</span></p>
           <form action="desinscrire.php" method="post">
+            <?= champ_csrf() ?>
             <input type="hidden" name="inscription_id" value="<?= e($inscription['id_inscription']) ?>">
             <button type="submit" class="btn">Annuler mon inscription</button>
           </form>
@@ -159,6 +170,7 @@ require_once __DIR__ . '/../includes/header.php';
         <?php elseif ($inscription && $inscription['statut_inscription'] === 'liste_attente'): ?>
           <p><span class="badge badge-warning">Liste d'attente – position <?= e($positionAttente) ?></span></p>
           <form action="desinscrire.php" method="post">
+            <?= champ_csrf() ?>
             <input type="hidden" name="inscription_id" value="<?= e($inscription['id_inscription']) ?>">
             <button type="submit" class="btn">Annuler mon inscription</button>
           </form>
@@ -171,6 +183,7 @@ require_once __DIR__ . '/../includes/header.php';
             <p><span class="badge badge-full">Inscription annulée</span></p>
           <?php endif; ?>
           <form action="sinscrire.php" method="post">
+            <?= champ_csrf() ?>
             <input type="hidden" name="evenement_id" value="<?= e($evenement['id_evenement']) ?>">
             <?php if ($placesRestantes > 0): ?>
               <button type="submit" class="btn btn-primary">S'inscrire</button>

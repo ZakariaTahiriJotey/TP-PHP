@@ -19,8 +19,7 @@ $req = $pdo->prepare(
 );
 $req->execute([':id' => $utilisateurConnecte['id_utilisateur']]);
 $evenements = $req->fetchAll();
-?>
-<?php
+
 $titrePage = 'Mes événements';
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -60,20 +59,35 @@ require_once __DIR__ . '/../includes/header.php';
           <td><?= e((int) $evt['nb_attente']) ?></td>
           <td class="actions">
             <a href="liste-inscrits.php?id=<?= e($id) ?>">Inscrits</a>
-            <a href="modifier-evenement.php?id=<?= e($id) ?>">Modifier</a>
+            <?php if ($evt['statut_evenement'] !== 'annule'): ?>
+              <a href="modifier-evenement.php?id=<?= e($id) ?>">Modifier</a>
+            <?php endif; ?>
             <?php if ($evt['statut_evenement'] === 'publie'): ?>
-              <form action="changer-statut-evenement.php" method="post">
+              <?php if ((int) $evt['nb_confirmes'] + (int) $evt['nb_attente'] === 0): ?>
+                <form action="changer-statut-evenement.php" method="post">
+                  <?= champ_csrf() ?>
+                  <input type="hidden" name="evenement_id" value="<?= e($id) ?>">
+                  <input type="hidden" name="statut" value="brouillon">
+                  <button type="submit" class="btn">Repasser en brouillon</button>
+                </form>
+              <?php endif; ?>
+              <form action="changer-statut-evenement.php" method="post"
+                    onsubmit="return confirm('Annuler cet événement ? Toutes ses inscriptions seront annulées.');">
+                <?= champ_csrf() ?>
                 <input type="hidden" name="evenement_id" value="<?= e($id) ?>">
-                <input type="hidden" name="statut" value="brouillon">
-                <button type="submit" class="btn">Repasser en brouillon</button>
+                <input type="hidden" name="statut" value="annule">
+                <button type="submit" class="btn btn-danger">Annuler l'événement</button>
               </form>
             <?php elseif ($evt['statut_evenement'] === 'brouillon'): ?>
               <form action="changer-statut-evenement.php" method="post">
+                <?= champ_csrf() ?>
                 <input type="hidden" name="evenement_id" value="<?= e($id) ?>">
                 <input type="hidden" name="statut" value="publie">
                 <button type="submit" class="btn btn-primary">Publier</button>
               </form>
-              <form action="supprimer-evenement.php" method="post">
+              <form action="supprimer-evenement.php" method="post"
+                    onsubmit="return confirm('Supprimer définitivement ce brouillon ?');">
+                <?= champ_csrf() ?>
                 <input type="hidden" name="evenement_id" value="<?= e($id) ?>">
                 <button type="submit" class="btn btn-danger">Supprimer</button>
               </form>

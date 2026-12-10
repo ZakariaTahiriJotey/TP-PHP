@@ -16,6 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: mes-inscriptions.php');
     exit;
 }
+exiger_csrf($utilisateurConnecte);
 
 $idInscription = (int) ($_POST['inscription_id'] ?? 0);
 $idUtilisateur = (int) $utilisateurConnecte['id_utilisateur'];
@@ -24,11 +25,10 @@ $retourMesInscriptions = ($_POST['retour'] ?? '') === 'mes-inscriptions';
 // Mémorise le message à afficher, puis retourne sur la page d'origine.
 function retour_desinscription(bool $versMesInscriptions, int $idEvenement, string $type, string $message): void
 {
+    definir_message($type, $message);
     if ($versMesInscriptions || $idEvenement === 0) {
-        $_SESSION['message_mes_inscriptions'] = ['type' => $type, 'texte' => $message];
         header('Location: mes-inscriptions.php');
     } else {
-        $_SESSION['message_evenement'] = ['type' => $type, 'texte' => $message];
         header('Location: evenement.php?id=' . $idEvenement);
     }
     exit;
@@ -77,25 +77,7 @@ try {
     // Une place confirmée se libère : la première personne de la liste d'attente
     // (inscrite le plus tôt) la récupère, s'il reste bien une place.
     if ($inscription['statut_inscription'] === 'confirmee') {
-        $req = $pdo->prepare('SELECT COUNT(*) FROM inscription WHERE id_evenement = :e AND statut_inscription = \'confirmee\'');
-        $req->execute([':e' => $idEvenement]);
-
-        if ((int) $req->fetchColumn() < (int) $evenement['nb_places']) {
-            $req = $pdo->prepare(
-                'SELECT id_inscription FROM inscription
-                 WHERE id_evenement = :e AND statut_inscription = \'liste_attente\'
-                 ORDER BY date_inscription, id_inscription
-                 LIMIT 1'
-            );
-            $req->execute([':e' => $idEvenement]);
-            $suivant = $req->fetchColumn();
-
-            if ($suivant) {
-                $req = $pdo->prepare('UPDATE inscription SET statut_inscription = \'confirmee\' WHERE id_inscription = :id');
-                $req->execute([':id' => $suivant]);
-                $placeLiberee = true;
-            }
-        }
+        $placeLiberee = promouvoir_liste_attente($pdo, $idEvenement) > 0;
     }
 
     $pdo->commit();

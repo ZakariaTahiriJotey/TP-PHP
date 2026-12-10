@@ -20,8 +20,7 @@ $req = $pdo->prepare(
 );
 $req->execute([':id' => $utilisateurConnecte['id_utilisateur']]);
 $evenements = $req->fetchAll();
-?>
-<?php
+
 $titrePage = 'Historique';
 require_once __DIR__ . '/../includes/header.php';
 ?>

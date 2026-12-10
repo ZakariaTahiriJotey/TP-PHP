@@ -34,12 +34,39 @@ function getPdo(): PDO
 }
 
 /**
- * Indique si une erreur PDO vient d'un doublon sur une contrainte UNIQUE
- * (code MySQL 1062, par exemple un email déjà présent dans la table utilisateur).
+ * Donne les places libres d'un événement aux personnes de sa liste d'attente,
+ * dans l'ordre d'inscription. Renvoie le nombre de personnes confirmées.
+ * À appeler dans une transaction, après avoir verrouillé l'événement (SELECT ... FOR UPDATE).
  */
-function estErreurDoublon(PDOException $e): bool
+function promouvoir_liste_attente(PDO $pdo, int $idEvenement): int
 {
-    return $e->getCode() === '23000' && (int) ($e->errorInfo[1] ?? 0) === 1062;
+    $req = $pdo->prepare(
+        "SELECT e.nb_places - (SELECT COUNT(*) FROM inscription i
+                               WHERE i.id_evenement = e.id_evenement AND i.statut_inscription = 'confirmee')
+         FROM evenement e
+         WHERE e.id_evenement = :e"
+    );
+    $req->execute([':e' => $idEvenement]);
+    $placesLibres = (int) $req->fetchColumn();
+    if ($placesLibres <= 0) {
+        return 0;
+    }
+
+    // LIMIT ne peut pas être un paramètre lié ici : la conversion en entier suffit à le sécuriser
+    $req = $pdo->prepare(
+        "SELECT id_inscription FROM inscription
+         WHERE id_evenement = :e AND statut_inscription = 'liste_attente'
+         ORDER BY date_inscription, id_inscription
+         LIMIT " . $placesLibres
+    );
+    $req->execute([':e' => $idEvenement]);
+    $promus = $req->fetchAll(PDO::FETCH_COLUMN);
+
+    $maj = $pdo->prepare("UPDATE inscription SET statut_inscription = 'confirmee' WHERE id_inscription = :id");
+    foreach ($promus as $idInscription) {
+        $maj->execute([':id' => $idInscription]);
+    }
+    return count($promus);
 }
 
 $pdo = getPdo();

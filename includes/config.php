@@ -1,12 +1,7 @@
 <?php
-const NOM_SITE = 'Asso\'Event';
-
-// Adresse de la racine du site, depuis http://localhost
-const BASE_URL = '/TP-PHP/pages/agenda.php/';
-
-// Connexion à la base de données
+// Paramètres de connexion à la base de données (WAMP : utilisateur root sans mot de passe)
 const DB_HOTE = 'localhost';
 const DB_PORT = 3306;
-const DB_NOM = 'Asso_event';
+const DB_NOM = 'asso_event'; // même casse que dans sql/Asso_event.sql (important sous Linux)
 const DB_UTILISATEUR = 'root';
 const DB_MOT_DE_PASSE = '';

@@ -1,6 +1,7 @@
 <?php
-// Démarre la session et charge l'utilisateur connecté depuis la base.
-// À inclure après config.php et db.php. Crée la variable $utilisateurConnecte (tableau ou null).
+// Session, utilisateur connecté, droits d'accès, messages « flash » et protection CSRF.
+// À inclure après config.php, db.php et fonctions.php.
+// Crée la variable $utilisateurConnecte (tableau ou null pour un visiteur).
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -15,6 +16,10 @@ if (!empty($_SESSION['id_utilisateur'])) {
         unset($_SESSION['id_utilisateur']);
     }
 }
+
+/* ---------------------------------------------------------------------------
+   Droits d'accès
+   --------------------------------------------------------------------------- */
 
 // Redirige vers la page de connexion si personne n'est connecté,
 // sinon renvoie l'utilisateur (jamais null).
@@ -48,12 +53,81 @@ function exiger_role(?array $utilisateur, string ...$roles): array
 }
 
 // Affiche la page « Accès refusé » (code HTTP 403) et arrête le script.
-function refuser_acces(?array $utilisateurConnecte): void
+function refuser_acces(?array $utilisateur): void
 {
-    http_response_code(403);
-    $titrePage = 'Accès refusé';
+    afficher_erreur($utilisateur, 403, 'Accès refusé', "Vous n'avez pas les droits nécessaires pour accéder à cette page.");
+}
+
+// Affiche une page d'erreur complète (header, message, footer) puis arrête le script.
+function afficher_erreur(?array $utilisateurConnecte, int $codeHttp, string $titrePage, string $messageErreur): void
+{
+    http_response_code($codeHttp);
     require __DIR__ . '/header.php';
-    require __DIR__ . '/acces-refuse.php';
+    require __DIR__ . '/page-erreur.php';
     require __DIR__ . '/footer.php';
     exit;
+}
+
+/* ---------------------------------------------------------------------------
+   Messages « flash » : affichés une seule fois, sur la page suivante
+   (après une redirection). L'affichage se fait dans header.php.
+   --------------------------------------------------------------------------- */
+
+// $type : « success » ou « error » (classes CSS alert-success / alert-error)
+function definir_message(string $type, string $texte): void
+{
+    $_SESSION['message'] = ['type' => $type, 'texte' => $texte];
+}
+
+// Renvoie le message en attente (ou null) et le supprime de la session.
+function lire_message(): ?array
+{
+    $message = $_SESSION['message'] ?? null;
+    unset($_SESSION['message']);
+    return $message;
+}
+
+/* ---------------------------------------------------------------------------
+   Protection CSRF : chaque formulaire POST contient un jeton secret propre
+   à la session. Un site extérieur ne le connaît pas et ne peut donc pas
+   faire envoyer un formulaire à la place de l'utilisateur.
+   --------------------------------------------------------------------------- */
+
+// Jeton de la session (créé au premier appel).
+function jeton_csrf(): string
+{
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+
+// Champ caché à placer dans chaque formulaire POST.
+function champ_csrf(): string
+{
+    return '<input type="hidden" name="csrf" value="' . e(jeton_csrf()) . '">';
+}
+
+// À appeler au début de chaque traitement POST : arrête tout si le jeton est absent ou faux.
+function exiger_csrf(?array $utilisateur): void
+{
+    $jeton = $_POST['csrf'] ?? '';
+    if (!is_string($jeton) || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $jeton)) {
+        afficher_erreur($utilisateur, 400, 'Formulaire expiré', "Le formulaire a expiré ou n'est pas valide. Revenez à la page précédente, rechargez-la puis réessayez.");
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   Déconnexion
+   --------------------------------------------------------------------------- */
+
+// Vide la session, supprime son cookie dans le navigateur puis détruit la session.
+function fermer_session(): void
+{
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $p = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 3600, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+    }
+    session_destroy();
 }

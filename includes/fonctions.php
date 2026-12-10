@@ -70,3 +70,13 @@ function badge_evenement(string $statut): array
         'annule' => ['Annulé', 'badge-full'],
     ][$statut] ?? [$statut, 'badge-draft'];
 }
+
+// Bloc HTML d'un message (['type' => 'success'|'error', 'texte' => ...]) ; vide si pas de message.
+// Utilisé avec lire_message() (includes/session.php) pour les messages « flash ».
+function alerte(?array $message): string
+{
+    if (!$message) {
+        return '';
+    }
+    return '<div class="alert alert-' . e($message['type']) . '" role="status">' . e($message['texte']) . '</div>';
+}

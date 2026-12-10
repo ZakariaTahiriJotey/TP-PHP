@@ -19,8 +19,7 @@ $anomalies = $pdo->query(
        AND TIMESTAMPDIFF(YEAR, u.date_naissance, e.date_debut) < 18
      ORDER BY e.date_debut, u.nom_utilisateur'
 )->fetchAll();
-?>
-<?php
+
 $titrePage = 'Contrôle';
 require_once __DIR__ . '/../includes/header.php';
 ?>

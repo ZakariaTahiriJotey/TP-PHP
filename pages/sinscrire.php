@@ -14,6 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: agenda.php');
     exit;
 }
+exiger_csrf($utilisateurConnecte);
 
 $idEvenement = (int) ($_POST['evenement_id'] ?? 0);
 $idUtilisateur = (int) $utilisateurConnecte['id_utilisateur'];
@@ -21,7 +22,7 @@ $idUtilisateur = (int) $utilisateurConnecte['id_utilisateur'];
 // Mémorise le message à afficher sur la page de l'événement, puis y retourne.
 function retour_evenement(int $idEvenement, string $type, string $message): void
 {
-    $_SESSION['message_evenement'] = ['type' => $type, 'texte' => $message];
+    definir_message($type, $message);
     header('Location: evenement.php?id=' . $idEvenement);
     exit;
 }

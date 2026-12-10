@@ -3,34 +3,68 @@ require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
 require_once __DIR__ . '/../includes/session.php';
+require_once __DIR__ . '/../includes/validation.php';
 // Page réservée aux organisateurs et administrateurs
 $utilisateurConnecte = exiger_role($utilisateurConnecte, 'organisateur', 'administrateur');
 
 // Catégories et lieux proposés dans les listes déroulantes
 $categories = $pdo->query('SELECT id_categorie, nom_categorie FROM categorie ORDER BY nom_categorie')->fetchAll();
-$lieux = $pdo->query('SELECT id_lieu, nom_lieu FROM lieu ORDER BY nom_lieu')->fetchAll();
-$erreurs = [];
+$lieux = $pdo->query('SELECT id_lieu, nom_lieu, capacite_max FROM lieu ORDER BY nom_lieu')->fetchAll();
 
-// Événement à modifier : modifier-evenement.php?id=ID
-$idEvenement = (int) ($_GET['id'] ?? $_POST['evenement_id'] ?? 0);
+// Événement à modifier : modifier-evenement.php?id=ID (ou champ caché evenement_id à l'envoi)
+$idEvenement = (int) ($_POST['evenement_id'] ?? $_GET['id'] ?? 0);
 $req = $pdo->prepare('SELECT * FROM evenement WHERE id_evenement = :id');
 $req->execute([':id' => $idEvenement]);
 $evenement = $req->fetch();
 
-// Seuls l'organisateur de l'événement et les administrateurs peuvent le modifier
-$autorise = $evenement && ((int) $evenement['id_utilisateur'] === (int) $utilisateurConnecte['id_utilisateur']
-    || $utilisateurConnecte['role'] === 'administrateur');
-
-$valeurs = null;
-if ($autorise) {
-    $debut = new DateTime($evenement['date_debut']);
-    $valeurs = $evenement + [
-        'date' => $debut->format('Y-m-d'),
-        'heure' => $debut->format('H:i'),
-    ];
+if (!$evenement) {
+    afficher_erreur($utilisateurConnecte, 404, 'Événement introuvable', 'Cet événement n\'existe pas.');
 }
-?>
-<?php
+// Seuls l'organisateur de l'événement et les administrateurs peuvent le modifier
+if ((int) $evenement['id_utilisateur'] !== (int) $utilisateurConnecte['id_utilisateur']
+    && !a_role($utilisateurConnecte, 'administrateur')) {
+    refuser_acces($utilisateurConnecte);
+}
+if ($evenement['statut_evenement'] === 'annule') {
+    afficher_erreur($utilisateurConnecte, 409, 'Événement annulé', 'Un événement annulé ne peut plus être modifié.');
+}
+
+$saisie = saisie_evenement($evenement); // valeurs envoyées, ou celles de l'événement
+$erreurs = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    exiger_csrf($utilisateurConnecte);
+
+    $pdo->beginTransaction();
+    // Verrouille l'événement : personne ne peut s'y inscrire pendant la vérification des places
+    $req = $pdo->prepare('SELECT * FROM evenement WHERE id_evenement = :id FOR UPDATE');
+    $req->execute([':id' => $idEvenement]);
+    $evenement = $req->fetch();
+
+    $erreurs = valider_evenement($pdo, $saisie, $evenement, $donnees);
+    if ($erreurs) {
+        $pdo->rollBack();
+    } else {
+        $req = $pdo->prepare(
+            'UPDATE evenement
+             SET titre = :titre, description = :description, date_debut = :date_debut, date_fin = :date_fin,
+                 prix = :prix, nb_places = :nb_places, reserve_majeurs = :reserve_majeurs,
+                 id_lieu = :id_lieu, id_categorie = :id_categorie
+             WHERE id_evenement = :id'
+        );
+        $req->execute($donnees + [':id' => $idEvenement]);
+
+        // Des places ont pu être ajoutées : la liste d'attente en profite
+        $promus = promouvoir_liste_attente($pdo, $idEvenement);
+        $pdo->commit();
+
+        definir_message('success', 'L\'événement a été modifié.'
+            . ($promus > 0 ? " $promus personne(s) de la liste d'attente ont obtenu une place." : ''));
+        header('Location: mes-evenements.php');
+        exit;
+    }
+}
+
 $titrePage = 'Modifier un événement';
 $pageActive = 'mes-evenements.php';
 require_once __DIR__ . '/../includes/header.php';
@@ -40,91 +74,9 @@ require_once __DIR__ . '/../includes/header.php';
     <p class="breadcrumb"><a href="mes-evenements.php">← Retour à mes événements</a></p>
     <h1>Modifier un événement</h1>
 
-    <?php if (!$evenement): ?>
-      <p class="alert alert-error" role="alert">Cet événement n'existe pas.</p>
-    <?php elseif (!$autorise): ?>
-      <p class="alert alert-error" role="alert">Vous ne pouvez pas modifier cet événement.</p>
-    <?php else: ?>
-    <?php if (!empty($erreurs)): ?>
-      <div class="alert alert-error" role="alert">
-        <ul>
-          <?php foreach ($erreurs as $erreur): ?>
-            <li><?= e($erreur) ?></li>
-          <?php endforeach; ?>
-        </ul>
-      </div>
-    <?php endif; ?>
-
-    <form action="modifier-evenement.php" method="post" class="form">
-      <input type="hidden" name="evenement_id" value="<?= e($evenement['id_evenement']) ?>">
-      <div class="form-group">
-        <label for="titre">Titre</label>
-        <input type="text" id="titre" name="titre" value="<?= e($valeurs['titre']) ?>" required>
-      </div>
-
-      <div class="form-group">
-        <label for="description">Description</label>
-        <textarea id="description" name="description" rows="6"><?= e($valeurs['description']) ?></textarea>
-      </div>
-
-      <div class="form-group">
-        <label for="categorie_id">Catégorie</label>
-        <select id="categorie_id" name="categorie_id" required>
-          <option value="">— Choisir une catégorie —</option>
-          <?php foreach ($categories as $categorie): ?>
-            <option value="<?= e($categorie['id_categorie']) ?>"<?= (int) $valeurs['id_categorie'] === (int) $categorie['id_categorie'] ? ' selected' : '' ?>><?= e($categorie['nom_categorie']) ?></option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="lieu_id">Lieu</label>
-        <select id="lieu_id" name="lieu_id" required>
-          <option value="">— Choisir un lieu —</option>
-          <?php foreach ($lieux as $lieu): ?>
-            <option value="<?= e($lieu['id_lieu']) ?>"<?= (int) $valeurs['id_lieu'] === (int) $lieu['id_lieu'] ? ' selected' : '' ?>><?= e($lieu['nom_lieu']) ?></option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="date">Date</label>
-        <input type="date" id="date" name="date" value="<?= e($valeurs['date']) ?>" required>
-      </div>
-
-      <div class="form-group">
-        <label for="heure">Heure</label>
-        <input type="time" id="heure" name="heure" value="<?= e($valeurs['heure']) ?>" required>
-      </div>
-
-      <div class="form-group">
-        <label for="prix">Prix (€) - 0 pour un événement gratuit</label>
-        <input type="number" id="prix" name="prix" min="0" step="0.01" value="<?= e($valeurs['prix']) ?>" required>
-      </div>
-
-      <div class="form-group">
-        <label for="places">Nombre de places</label>
-        <input type="number" id="places" name="places" min="1" value="<?= e($valeurs['nb_places']) ?>" required>
-      </div>
-
-      <div class="form-group">
-        <label>
-          <input type="checkbox" name="reserve_majeurs" value="1"<?= $valeurs['reserve_majeurs'] ? ' checked' : '' ?>>
-          Réservé aux majeurs
-        </label>
-      </div>
-
-      <div class="form-group">
-        <label for="statut">Statut</label>
-        <select id="statut" name="statut" required>
-          <option value="brouillon"<?= $valeurs['statut_evenement'] === 'brouillon' ? ' selected' : '' ?>>Brouillon</option>
-          <option value="publie"<?= $valeurs['statut_evenement'] === 'publie' ? ' selected' : '' ?>>Publié</option>
-        </select>
-      </div>
-
-      <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
-      <a href="mes-evenements.php" class="btn">Annuler</a>
-    </form>
-    <?php endif; ?>
+    <?php
+    $libelleBouton = 'Enregistrer les modifications';
+    require __DIR__ . '/../includes/formulaire-evenement.php';
+    ?>
   </main>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
