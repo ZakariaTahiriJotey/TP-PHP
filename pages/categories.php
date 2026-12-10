@@ -1,3 +1,47 @@
+<?php
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/fonctions.php';
+
+$message = '';
+$typeMessage = 'success';
+
+// Traitement des formulaires (ajouter / renommer / supprimer)
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
+    $nom = trim($_POST['nom'] ?? '');
+    $id = (int) ($_POST['categorie_id'] ?? 0);
+
+    try {
+        if ($action === 'ajouter' && $nom !== '') {
+            $req = $pdo->prepare('INSERT INTO categorie (nom_categorie) VALUES (:nom)');
+            $req->execute([':nom' => $nom]);
+            $message = 'La catégorie a été ajoutée.';
+        } elseif ($action === 'renommer' && $id > 0 && $nom !== '') {
+            $req = $pdo->prepare('UPDATE categorie SET nom_categorie = :nom WHERE id_categorie = :id');
+            $req->execute([':nom' => $nom, ':id' => $id]);
+            $message = 'La catégorie a été renommée.';
+        } elseif ($action === 'supprimer' && $id > 0) {
+            $req = $pdo->prepare('DELETE FROM categorie WHERE id_categorie = :id');
+            $req->execute([':id' => $id]);
+            $message = 'La catégorie a été supprimée.';
+        }
+    } catch (PDOException $ex) {
+        $typeMessage = 'error';
+        if ($ex->getCode() === '23000' && $action === 'supprimer') {
+            // Clé étrangère (ON DELETE RESTRICT) : catégorie utilisée par un événement
+            $message = 'Cette catégorie ne peut pas être supprimée : elle est utilisée par au moins un événement.';
+        } elseif ($ex->getCode() === '23000') {
+            // Contrainte UNIQUE sur nom_categorie
+            $message = 'Une catégorie porte déjà ce nom.';
+        } else {
+            $message = 'Une erreur est survenue, merci de réessayer.';
+        }
+    }
+}
+
+$categories = $pdo->query('SELECT id_categorie, nom_categorie FROM categorie ORDER BY nom_categorie')->fetchAll();
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -44,10 +88,11 @@
 
     <h1>Catégories</h1>
 
-    <!-- Message de confirmation / d'erreur éventuel (ex. : suppression impossible si la catégorie est utilisée) -->
-    <div class="alert alert-error" role="alert">
-      Cette catégorie ne peut pas être supprimée : elle est utilisée par au moins un événement.
-    </div>
+    <?php if ($message !== ''): ?>
+      <div class="alert alert-<?= e($typeMessage) ?>" role="alert">
+        <?= e($message) ?>
+      </div>
+    <?php endif; ?>
 
     <table class="table">
       <thead>
@@ -57,96 +102,29 @@
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td>
-            <form action="categories.php" method="post" class="form-inline">
-              <input type="hidden" name="action" value="renommer">
-              <input type="hidden" name="categorie_id" value="1">
-              <label for="categorie-1" class="visually-hidden">Nom de la catégorie</label>
-              <input type="text" id="categorie-1" name="nom" value="Conférence" required>
-              <button type="submit" class="btn">Renommer</button>
-            </form>
-          </td>
-          <td>
-            <form action="categories.php" method="post">
-              <input type="hidden" name="action" value="supprimer">
-              <input type="hidden" name="categorie_id" value="1">
-              <button type="submit" class="btn btn-danger">Supprimer</button>
-            </form>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <form action="categories.php" method="post" class="form-inline">
-              <input type="hidden" name="action" value="renommer">
-              <input type="hidden" name="categorie_id" value="2">
-              <label for="categorie-2" class="visually-hidden">Nom de la catégorie</label>
-              <input type="text" id="categorie-2" name="nom" value="Culture" required>
-              <button type="submit" class="btn">Renommer</button>
-            </form>
-          </td>
-          <td>
-            <form action="categories.php" method="post">
-              <input type="hidden" name="action" value="supprimer">
-              <input type="hidden" name="categorie_id" value="2">
-              <button type="submit" class="btn btn-danger">Supprimer</button>
-            </form>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <form action="categories.php" method="post" class="form-inline">
-              <input type="hidden" name="action" value="renommer">
-              <input type="hidden" name="categorie_id" value="3">
-              <label for="categorie-3" class="visually-hidden">Nom de la catégorie</label>
-              <input type="text" id="categorie-3" name="nom" value="Soirée" required>
-              <button type="submit" class="btn">Renommer</button>
-            </form>
-          </td>
-          <td>
-            <form action="categories.php" method="post">
-              <input type="hidden" name="action" value="supprimer">
-              <input type="hidden" name="categorie_id" value="3">
-              <button type="submit" class="btn btn-danger">Supprimer</button>
-            </form>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <form action="categories.php" method="post" class="form-inline">
-              <input type="hidden" name="action" value="renommer">
-              <input type="hidden" name="categorie_id" value="4">
-              <label for="categorie-4" class="visually-hidden">Nom de la catégorie</label>
-              <input type="text" id="categorie-4" name="nom" value="Sortie" required>
-              <button type="submit" class="btn">Renommer</button>
-            </form>
-          </td>
-          <td>
-            <form action="categories.php" method="post">
-              <input type="hidden" name="action" value="supprimer">
-              <input type="hidden" name="categorie_id" value="4">
-              <button type="submit" class="btn btn-danger">Supprimer</button>
-            </form>
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <form action="categories.php" method="post" class="form-inline">
-              <input type="hidden" name="action" value="renommer">
-              <input type="hidden" name="categorie_id" value="5">
-              <label for="categorie-5" class="visually-hidden">Nom de la catégorie</label>
-              <input type="text" id="categorie-5" name="nom" value="Sport" required>
-              <button type="submit" class="btn">Renommer</button>
-            </form>
-          </td>
-          <td>
-            <form action="categories.php" method="post">
-              <input type="hidden" name="action" value="supprimer">
-              <input type="hidden" name="categorie_id" value="5">
-              <button type="submit" class="btn btn-danger">Supprimer</button>
-            </form>
-          </td>
-        </tr>
+        <?php foreach ($categories as $categorie): ?>
+          <tr>
+            <td>
+              <form action="categories.php" method="post" class="form-inline">
+                <input type="hidden" name="action" value="renommer">
+                <input type="hidden" name="categorie_id" value="<?= e($categorie['id_categorie']) ?>">
+                <label for="categorie-<?= e($categorie['id_categorie']) ?>" class="visually-hidden">Nom de la catégorie</label>
+                <input type="text" id="categorie-<?= e($categorie['id_categorie']) ?>" name="nom" value="<?= e($categorie['nom_categorie']) ?>" required>
+                <button type="submit" class="btn">Renommer</button>
+              </form>
+            </td>
+            <td>
+              <form action="categories.php" method="post">
+                <input type="hidden" name="action" value="supprimer">
+                <input type="hidden" name="categorie_id" value="<?= e($categorie['id_categorie']) ?>">
+                <button type="submit" class="btn btn-danger">Supprimer</button>
+              </form>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+        <?php if (empty($categories)): ?>
+          <tr><td colspan="2">Aucune catégorie pour le moment.</td></tr>
+        <?php endif; ?>
       </tbody>
     </table>
 
