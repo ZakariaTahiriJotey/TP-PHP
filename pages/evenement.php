@@ -21,6 +21,14 @@ $req = $pdo->prepare(
 $req->execute([':id' => $idEvenement]);
 $evenement = $req->fetch();
 
+// Un brouillon n'est visible que par son organisateur et les administrateurs :
+// pour les autres, il est traité comme un événement qui n'existe pas.
+if ($evenement && $evenement['statut_evenement'] === 'brouillon'
+    && !a_role($utilisateurConnecte, 'administrateur')
+    && (int) $evenement['id_utilisateur'] !== (int) ($utilisateurConnecte['id_utilisateur'] ?? 0)) {
+    $evenement = false;
+}
+
 if (!$evenement) {
     http_response_code(404);
 }

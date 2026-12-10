@@ -28,3 +28,32 @@ function exiger_connexion(?array $utilisateur): array
     }
     return $utilisateur;
 }
+
+// Indique si l'utilisateur (ou null pour un visiteur) a l'un des rôles donnés.
+function a_role(?array $utilisateur, string ...$roles): bool
+{
+    return $utilisateur !== null && in_array($utilisateur['role'], $roles, true);
+}
+
+// Comme exiger_connexion(), mais exige en plus l'un des rôles donnés.
+// Sinon : page « Accès refusé » (code HTTP 403) et arrêt du script.
+// À utiliser ainsi : $utilisateurConnecte = exiger_role($utilisateurConnecte, 'administrateur');
+function exiger_role(?array $utilisateur, string ...$roles): array
+{
+    $utilisateur = exiger_connexion($utilisateur);
+    if (!a_role($utilisateur, ...$roles)) {
+        refuser_acces($utilisateur);
+    }
+    return $utilisateur;
+}
+
+// Affiche la page « Accès refusé » (code HTTP 403) et arrête le script.
+function refuser_acces(?array $utilisateurConnecte): void
+{
+    http_response_code(403);
+    $titrePage = 'Accès refusé';
+    require __DIR__ . '/header.php';
+    require __DIR__ . '/acces-refuse.php';
+    require __DIR__ . '/footer.php';
+    exit;
+}

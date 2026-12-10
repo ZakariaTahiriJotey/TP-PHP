@@ -4,6 +4,9 @@ require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
 require_once __DIR__ . '/../includes/session.php';
 
+// Page réservée aux administrateurs
+$utilisateurConnecte = exiger_role($utilisateurConnecte, 'administrateur');
+
 $roles = ['membre' => 'Membre', 'organisateur' => 'Organisateur', 'administrateur' => 'Administrateur'];
 $message = '';
 $typeMessage = 'success';
@@ -12,7 +15,11 @@ $typeMessage = 'success';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = (int) ($_POST['utilisateur_id'] ?? 0);
     $role = $_POST['role'] ?? '';
-    if ($id > 0 && isset($roles[$role])) {
+    if ($id === (int) $utilisateurConnecte['id_utilisateur']) {
+        // Évite qu'un administrateur se retire ses propres droits par erreur
+        $typeMessage = 'error';
+        $message = 'Vous ne pouvez pas modifier votre propre rôle.';
+    } elseif ($id > 0 && isset($roles[$role])) {
         $req = $pdo->prepare('UPDATE utilisateur SET role = :role WHERE id_utilisateur = :id');
         $req->execute([':role' => $role, ':id' => $id]);
         $message = 'Le rôle a été mis à jour.';
