@@ -1,3 +1,11 @@
+<?php
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/fonctions.php';
+require_once __DIR__ . '/../includes/session.php';
+exiger_connexion($utilisateurConnecte);
+$u = $utilisateurConnecte;
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -32,7 +40,9 @@
       </nav>
       <nav class="nav-user" aria-label="Navigation utilisateur">
         <ul>
-          <li><span class="user-name">Hugo · organisateur</span></li>
+          <?php if ($utilisateurConnecte): ?>
+            <li><span class="user-name"><?= e($utilisateurConnecte['prenom'] . ' · ' . $utilisateurConnecte['role']) ?></span></li>
+          <?php endif; ?>
           <li><a href="mon-compte.php" class="active" aria-current="page">Mon compte</a></li>
           <li><a href="deconnexion.php">Déconnexion</a></li>
         </ul>
@@ -44,8 +54,6 @@
 
     <h1>Mon compte</h1>
 
-    <!-- Message de confirmation / d'erreur éventuel -->
-    <div class="alert alert-success" role="status">Vos informations ont été mises à jour.</div>
 
     <section aria-labelledby="infos-titre">
       <h2 id="infos-titre">Mes informations</h2>
@@ -54,22 +62,22 @@
 
         <div class="form-group">
           <label for="nom">Nom</label>
-          <input type="text" id="nom" name="nom" value="Dupont" required>
+          <input type="text" id="nom" name="nom" value="<?= e($u['nom_utilisateur']) ?>" required>
         </div>
 
         <div class="form-group">
           <label for="prenom">Prénom</label>
-          <input type="text" id="prenom" name="prenom" value="Hugo" required>
+          <input type="text" id="prenom" name="prenom" value="<?= e($u['prenom']) ?>" required>
         </div>
 
         <div class="form-group">
           <label for="email">Adresse e-mail</label>
-          <input type="email" id="email" name="email" value="hugo.dupont@exemple.fr" required>
+          <input type="email" id="email" name="email" value="<?= e($u['email']) ?>" required>
         </div>
 
         <div class="form-group">
           <label for="date_naissance">Date de naissance</label>
-          <input type="date" id="date_naissance" name="date_naissance" value="2005-03-14" required>
+          <input type="date" id="date_naissance" name="date_naissance" value="<?= e($u['date_naissance']) ?>" required>
         </div>
 
         <button type="submit" class="btn btn-primary">Enregistrer</button>

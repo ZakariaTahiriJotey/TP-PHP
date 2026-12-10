@@ -1,3 +1,26 @@
+<?php
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/fonctions.php';
+require_once __DIR__ . '/../includes/session.php';
+exiger_connexion($utilisateurConnecte);
+
+// Événements passés auxquels l'utilisateur était inscrit (inscription confirmée)
+$req = $pdo->prepare(
+    'SELECT e.id_evenement, e.titre, e.date_debut, c.nom_categorie, l.nom_lieu
+     FROM inscription i
+     JOIN evenement e ON i.id_evenement = e.id_evenement
+     JOIN categorie c ON e.id_categorie = c.id_categorie
+     JOIN lieu l ON e.id_lieu = l.id_lieu
+     WHERE i.id_utilisateur = :id
+       AND i.statut_inscription = \'confirmee\'
+       AND e.statut_evenement = \'publie\'
+       AND e.date_fin < NOW()
+     ORDER BY e.date_debut DESC'
+);
+$req->execute([':id' => $utilisateurConnecte['id_utilisateur']]);
+$evenements = $req->fetchAll();
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -32,7 +55,9 @@
       </nav>
       <nav class="nav-user" aria-label="Navigation utilisateur">
         <ul>
-          <li><span class="user-name">Hugo · organisateur</span></li>
+          <?php if ($utilisateurConnecte): ?>
+            <li><span class="user-name"><?= e($utilisateurConnecte['prenom'] . ' · ' . $utilisateurConnecte['role']) ?></span></li>
+          <?php endif; ?>
           <li><a href="mon-compte.php">Mon compte</a></li>
           <li><a href="deconnexion.php">Déconnexion</a></li>
         </ul>
@@ -45,6 +70,9 @@
     <h1>Historique</h1>
     <p class="subtitle">Les événements passés auxquels vous avez participé.</p>
 
+    <?php if (empty($evenements)): ?>
+      <p class="empty">Vous n'avez participé à aucun événement pour le moment.</p>
+    <?php else: ?>
     <table class="table">
       <thead>
         <tr>
@@ -55,23 +83,17 @@
         </tr>
       </thead>
       <tbody>
+        <?php foreach ($evenements as $evt): ?>
         <tr>
-          <td><a href="evenement.php?id=10">Rentrée des associations</a></td>
-          <td>Culture</td>
-          <td><time datetime="2026-09-18T17:00">18 sept. 2026 à 17h00</time></td>
-          <td>Foyer des étudiants</td>
+          <td><a href="evenement.php?id=<?= e($evt['id_evenement']) ?>"><?= e($evt['titre']) ?></a></td>
+          <td><?= e($evt['nom_categorie']) ?></td>
+          <td><time datetime="<?= e(date_iso($evt['date_debut'])) ?>"><?= e(date_courte($evt['date_debut'])) ?></time></td>
+          <td><?= e($evt['nom_lieu']) ?></td>
         </tr>
-        <tr>
-          <td><a href="evenement.php?id=11">Tournoi de pétanque</a></td>
-          <td>Sport</td>
-          <td><time datetime="2026-10-09T15:00">9 oct. 2026 à 15h00</time></td>
-          <td>Gymnase municipal</td>
-        </tr>
+        <?php endforeach; ?>
       </tbody>
     </table>
-
-    <!-- Si aucun événement passé -->
-    <!-- <p class="empty">Vous n'avez participé à aucun événement pour le moment.</p> -->
+    <?php endif; ?>
   </main>
 
   <footer class="site-footer">

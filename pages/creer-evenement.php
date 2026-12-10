@@ -1,3 +1,22 @@
+<?php
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/fonctions.php';
+require_once __DIR__ . '/../includes/session.php';
+exiger_connexion($utilisateurConnecte);
+
+// Catégories et lieux proposés dans les listes déroulantes
+$categories = $pdo->query('SELECT id_categorie, nom_categorie FROM categorie ORDER BY nom_categorie')->fetchAll();
+$lieux = $pdo->query('SELECT id_lieu, nom_lieu FROM lieu ORDER BY nom_lieu')->fetchAll();
+$erreurs = [];
+
+// Valeurs par défaut du formulaire
+$valeurs = [
+    'titre' => '', 'description' => '', 'id_categorie' => 0, 'id_lieu' => 0,
+    'date' => '', 'heure' => '', 'prix' => 0, 'nb_places' => '',
+    'reserve_majeurs' => false, 'statut_evenement' => 'brouillon',
+];
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -32,7 +51,9 @@
       </nav>
       <nav class="nav-user" aria-label="Navigation utilisateur">
         <ul>
-          <li><span class="user-name">Hugo · organisateur</span></li>
+          <?php if ($utilisateurConnecte): ?>
+            <li><span class="user-name"><?= e($utilisateurConnecte['prenom'] . ' · ' . $utilisateurConnecte['role']) ?></span></li>
+          <?php endif; ?>
           <li><a href="mon-compte.php">Mon compte</a></li>
           <li><a href="deconnexion.php">Déconnexion</a></li>
         </ul>
@@ -45,33 +66,34 @@
     <p class="breadcrumb"><a href="mes-evenements.php">← Retour à mes événements</a></p>
     <h1>Créer un événement</h1>
 
-    <!-- Messages d'erreur éventuels -->
-    <div class="alert alert-error" role="alert">
-      <ul>
-        <li>Le titre est obligatoire.</li>
-      </ul>
-    </div>
+    <?php if (!empty($erreurs)): ?>
+      <div class="alert alert-error" role="alert">
+        <ul>
+          <?php foreach ($erreurs as $erreur): ?>
+            <li><?= e($erreur) ?></li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+    <?php endif; ?>
 
     <form action="creer-evenement.php" method="post" class="form">
       <div class="form-group">
         <label for="titre">Titre</label>
-        <input type="text" id="titre" name="titre" required>
+        <input type="text" id="titre" name="titre" value="<?= e($valeurs['titre']) ?>" required>
       </div>
 
       <div class="form-group">
         <label for="description">Description</label>
-        <textarea id="description" name="description" rows="6"></textarea>
+        <textarea id="description" name="description" rows="6"><?= e($valeurs['description']) ?></textarea>
       </div>
 
       <div class="form-group">
         <label for="categorie_id">Catégorie</label>
         <select id="categorie_id" name="categorie_id" required>
           <option value="">— Choisir une catégorie —</option>
-          <option value="1">Conférence</option>
-          <option value="2">Culture</option>
-          <option value="3">Soirée</option>
-          <option value="4">Sortie</option>
-          <option value="5">Sport</option>
+          <?php foreach ($categories as $categorie): ?>
+            <option value="<?= e($categorie['id_categorie']) ?>"<?= (int) $valeurs['id_categorie'] === (int) $categorie['id_categorie'] ? ' selected' : '' ?>><?= e($categorie['nom_categorie']) ?></option>
+          <?php endforeach; ?>
         </select>
       </div>
 
@@ -79,37 +101,35 @@
         <label for="lieu_id">Lieu</label>
         <select id="lieu_id" name="lieu_id" required>
           <option value="">— Choisir un lieu —</option>
-          <option value="1">Amphithéâtre A</option>
-          <option value="2">Foyer des étudiants</option>
-          <option value="3">Gymnase municipal</option>
-          <option value="4">Le Comptoir, bar partenaire</option>
-          <option value="5">Musée des Confluences</option>
+          <?php foreach ($lieux as $lieu): ?>
+            <option value="<?= e($lieu['id_lieu']) ?>"<?= (int) $valeurs['id_lieu'] === (int) $lieu['id_lieu'] ? ' selected' : '' ?>><?= e($lieu['nom_lieu']) ?></option>
+          <?php endforeach; ?>
         </select>
       </div>
 
       <div class="form-group">
         <label for="date">Date</label>
-        <input type="date" id="date" name="date" required>
+        <input type="date" id="date" name="date" value="<?= e($valeurs['date']) ?>" required>
       </div>
 
       <div class="form-group">
         <label for="heure">Heure</label>
-        <input type="time" id="heure" name="heure" required>
+        <input type="time" id="heure" name="heure" value="<?= e($valeurs['heure']) ?>" required>
       </div>
 
       <div class="form-group">
         <label for="prix">Prix (€) - 0 pour un événement gratuit</label>
-        <input type="number" id="prix" name="prix" min="0" step="0.01" value="0" required>
+        <input type="number" id="prix" name="prix" min="0" step="0.01" value="<?= e($valeurs['prix']) ?>" required>
       </div>
 
       <div class="form-group">
         <label for="places">Nombre de places</label>
-        <input type="number" id="places" name="places" min="1" required>
+        <input type="number" id="places" name="places" min="1" value="<?= e($valeurs['nb_places']) ?>" required>
       </div>
 
       <div class="form-group">
         <label>
-          <input type="checkbox" name="reserve_majeurs" value="1">
+          <input type="checkbox" name="reserve_majeurs" value="1"<?= $valeurs['reserve_majeurs'] ? ' checked' : '' ?>>
           Réservé aux majeurs
         </label>
       </div>
@@ -117,8 +137,8 @@
       <div class="form-group">
         <label for="statut">Statut</label>
         <select id="statut" name="statut" required>
-          <option value="brouillon">Brouillon</option>
-          <option value="publie">Publié</option>
+          <option value="brouillon"<?= $valeurs['statut_evenement'] === 'brouillon' ? ' selected' : '' ?>>Brouillon</option>
+          <option value="publie"<?= $valeurs['statut_evenement'] === 'publie' ? ' selected' : '' ?>>Publié</option>
         </select>
       </div>
 

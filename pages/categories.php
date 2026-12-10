@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
+require_once __DIR__ . '/../includes/session.php';
 
 $message = '';
 $typeMessage = 'success';
@@ -76,7 +77,9 @@ $categories = $pdo->query('SELECT id_categorie, nom_categorie FROM categorie ORD
       </nav>
       <nav class="nav-user" aria-label="Navigation utilisateur">
         <ul>
-          <li><span class="user-name">Hugo · organisateur</span></li>
+          <?php if ($utilisateurConnecte): ?>
+            <li><span class="user-name"><?= e($utilisateurConnecte['prenom'] . ' · ' . $utilisateurConnecte['role']) ?></span></li>
+          <?php endif; ?>
           <li><a href="mon-compte.php">Mon compte</a></li>
           <li><a href="deconnexion.php">Déconnexion</a></li>
         </ul>

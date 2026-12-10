@@ -1,8 +1,8 @@
 <?php
-session_start();
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
+require_once __DIR__ . '/../includes/session.php';
 
 // Événement demandé : evenement.php?id=ID
 $idEvenement = (int) ($_GET['id'] ?? 0);
@@ -28,7 +28,7 @@ if (!$evenement) {
 $placesRestantes = $evenement ? $evenement['nb_places'] - $evenement['nb_inscrits'] : 0;
 
 // Situation de l'utilisateur connecté (si une session existe)
-$idUtilisateur = $_SESSION['id_utilisateur'] ?? null;
+$idUtilisateur = $utilisateurConnecte['id_utilisateur'] ?? null;
 $inscription = null;
 $positionAttente = null;
 $estMineur = false;
@@ -88,7 +88,9 @@ $titrePage = $evenement ? $evenement['titre'] : 'Événement introuvable';
       </nav>
       <nav class="nav-user" aria-label="Navigation utilisateur">
         <ul>
-          <li><span class="user-name">Hugo · organisateur</span></li>
+          <?php if ($utilisateurConnecte): ?>
+            <li><span class="user-name"><?= e($utilisateurConnecte['prenom'] . ' · ' . $utilisateurConnecte['role']) ?></span></li>
+          <?php endif; ?>
           <li><a href="mon-compte.php">Mon compte</a></li>
           <li><a href="deconnexion.php">Déconnexion</a></li>
         </ul>

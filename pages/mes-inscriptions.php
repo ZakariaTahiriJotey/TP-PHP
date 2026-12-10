@@ -1,3 +1,30 @@
+<?php
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/fonctions.php';
+require_once __DIR__ . '/../includes/session.php';
+exiger_connexion($utilisateurConnecte);
+
+// Inscriptions (non annulées) de l'utilisateur aux événements à venir,
+// avec la position en liste d'attente le cas échéant
+$req = $pdo->prepare(
+    'SELECT i.id_inscription, i.statut_inscription, e.id_evenement, e.titre, e.date_debut, l.nom_lieu,
+            (SELECT COUNT(*) FROM inscription i2
+              WHERE i2.id_evenement = i.id_evenement
+                AND i2.statut_inscription = \'liste_attente\'
+                AND (i2.date_inscription < i.date_inscription
+                     OR (i2.date_inscription = i.date_inscription AND i2.id_inscription <= i.id_inscription))) AS position_attente
+     FROM inscription i
+     JOIN evenement e ON i.id_evenement = e.id_evenement
+     JOIN lieu l ON e.id_lieu = l.id_lieu
+     WHERE i.id_utilisateur = :id
+       AND i.statut_inscription <> \'annulee\'
+       AND e.date_debut > NOW()
+     ORDER BY e.date_debut'
+);
+$req->execute([':id' => $utilisateurConnecte['id_utilisateur']]);
+$inscriptions = $req->fetchAll();
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -32,7 +59,9 @@
       </nav>
       <nav class="nav-user" aria-label="Navigation utilisateur">
         <ul>
-          <li><span class="user-name">Hugo · organisateur</span></li>
+          <?php if ($utilisateurConnecte): ?>
+            <li><span class="user-name"><?= e($utilisateurConnecte['prenom'] . ' · ' . $utilisateurConnecte['role']) ?></span></li>
+          <?php endif; ?>
           <li><a href="mon-compte.php">Mon compte</a></li>
           <li><a href="deconnexion.php">Déconnexion</a></li>
         </ul>
@@ -45,6 +74,9 @@
     <h1>Mes inscriptions</h1>
     <p class="subtitle">Vos inscriptions aux événements à venir.</p>
 
+    <?php if (empty($inscriptions)): ?>
+      <p class="empty">Vous n'avez aucune inscription à venir. <a href="agenda.php">Voir l'agenda</a></p>
+    <?php else: ?>
     <table class="table">
       <thead>
         <tr>
@@ -56,35 +88,27 @@
         </tr>
       </thead>
       <tbody>
+        <?php foreach ($inscriptions as $insc):
+            [$libelle, $classe] = badge_inscription($insc['statut_inscription']);
+            if ($insc['statut_inscription'] === 'liste_attente') {
+                $libelle .= ' - position ' . $insc['position_attente'];
+            } ?>
         <tr>
-          <td><a href="evenement.php?id=1">Tournoi de futsal inter-promos</a></td>
-          <td><time datetime="2026-12-10T14:00">10 déc. 2026 à 14h00</time></td>
-          <td>Gymnase municipal</td>
-          <td><span class="badge badge-ok">Confirmée</span></td>
+          <td><a href="evenement.php?id=<?= e($insc['id_evenement']) ?>"><?= e($insc['titre']) ?></a></td>
+          <td><time datetime="<?= e(date_iso($insc['date_debut'])) ?>"><?= e(date_courte($insc['date_debut'])) ?></time></td>
+          <td><?= e($insc['nom_lieu']) ?></td>
+          <td><span class="badge <?= e($classe) ?>"><?= e($libelle) ?></span></td>
           <td>
             <form action="annuler-inscription.php" method="post">
-              <input type="hidden" name="inscription_id" value="1">
+              <input type="hidden" name="inscription_id" value="<?= e($insc['id_inscription']) ?>">
               <button type="submit" class="btn">Annuler</button>
             </form>
           </td>
         </tr>
-        <tr>
-          <td><a href="evenement.php?id=2">Soirée de fin de semestre</a></td>
-          <td><time datetime="2026-12-12T21:00">12 déc. 2026 à 21h00</time></td>
-          <td>Le Comptoir, bar partenaire</td>
-          <td><span class="badge badge-warning">Liste d'attente - position 3</span></td>
-          <td>
-            <form action="annuler-inscription.php" method="post">
-              <input type="hidden" name="inscription_id" value="2">
-              <button type="submit" class="btn">Annuler</button>
-            </form>
-          </td>
-        </tr>
+        <?php endforeach; ?>
       </tbody>
     </table>
-
-    <!-- Si aucune inscription à venir -->
-    <!-- <p class="empty">Vous n'avez aucune inscription à venir. <a href="agenda.php">Voir l'agenda</a></p> -->
+    <?php endif; ?>
   </main>
 
   <footer class="site-footer">

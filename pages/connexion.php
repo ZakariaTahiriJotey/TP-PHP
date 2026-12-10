@@ -1,3 +1,27 @@
+<?php
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/fonctions.php';
+require_once __DIR__ . '/../includes/session.php';
+
+$erreur = '';
+$email = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $email = trim($_POST['email'] ?? '');
+    $req = $pdo->prepare('SELECT id_utilisateur, mot_de_passe FROM utilisateur WHERE email = :email');
+    $req->execute([':email' => $email]);
+    $utilisateur = $req->fetch();
+
+    if ($utilisateur && password_verify($_POST['mot_de_passe'] ?? '', $utilisateur['mot_de_passe'])) {
+        session_regenerate_id(true);
+        $_SESSION['id_utilisateur'] = (int) $utilisateur['id_utilisateur'];
+        header('Location: agenda.php');
+        exit;
+    }
+    $erreur = 'Adresse e-mail ou mot de passe incorrect.';
+}
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -29,15 +53,16 @@
 
     <h1>Connexion</h1>
 
-    <!-- Message d'erreur éventuel -->
-    <div class="alert alert-error" role="alert">
-      Adresse e-mail ou mot de passe incorrect.
-    </div>
+    <?php if ($erreur !== ''): ?>
+      <div class="alert alert-error" role="alert">
+        <?= e($erreur) ?>
+      </div>
+    <?php endif; ?>
 
     <form action="connexion.php" method="post" class="form">
       <div class="form-group">
         <label for="email">Adresse e-mail</label>
-        <input type="email" id="email" name="email" required>
+        <input type="email" id="email" name="email" value="<?= e($email) ?>" required>
       </div>
 
       <div class="form-group">
