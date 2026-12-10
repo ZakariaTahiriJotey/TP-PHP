@@ -11,23 +11,27 @@ $req = $pdo->prepare('SELECT id_evenement, titre, date_debut, id_utilisateur FRO
 $req->execute([':id' => $idEvenement]);
 $evenement = $req->fetch();
 
+if (!$evenement) {
+    afficher_erreur($utilisateurConnecte, 404, 'Événement introuvable', "Cet événement n'existe pas.");
+}
 // Seuls l'organisateur de l'événement et les administrateurs voient la liste
-$autorise = $evenement && ((int) $evenement['id_utilisateur'] === (int) $utilisateurConnecte['id_utilisateur']
-    || $utilisateurConnecte['role'] === 'administrateur');
+$estOrganisateur = (int) $evenement['id_utilisateur'] === (int) $utilisateurConnecte['id_utilisateur'];
+if (!$estOrganisateur && !a_role($utilisateurConnecte, 'administrateur')) {
+    refuser_acces($utilisateurConnecte);
+}
 
+// Les inscrits, rangés par statut, chacun dans l'ordre d'inscription
 $groupes = ['confirmee' => [], 'liste_attente' => [], 'annulee' => []];
-if ($autorise) {
-    $req = $pdo->prepare(
-        'SELECT u.nom_utilisateur, u.prenom, u.email, i.statut_inscription, i.date_inscription
-         FROM inscription i
-         JOIN utilisateur u ON i.id_utilisateur = u.id_utilisateur
-         WHERE i.id_evenement = :id
-         ORDER BY i.date_inscription, i.id_inscription'
-    );
-    $req->execute([':id' => $idEvenement]);
-    foreach ($req->fetchAll() as $ligne) {
-        $groupes[$ligne['statut_inscription']][] = $ligne;
-    }
+$req = $pdo->prepare(
+    'SELECT u.nom_utilisateur, u.prenom, u.email, i.statut_inscription, i.date_inscription
+     FROM inscription i
+     JOIN utilisateur u ON i.id_utilisateur = u.id_utilisateur
+     WHERE i.id_evenement = :id
+     ORDER BY i.date_inscription, i.id_inscription'
+);
+$req->execute([':id' => $idEvenement]);
+foreach ($req->fetchAll() as $ligne) {
+    $groupes[$ligne['statut_inscription']][] = $ligne;
 }
 
 $sections = [
@@ -37,19 +41,18 @@ $sections = [
 ];
 
 $titrePage = 'Liste des inscrits';
-$pageActive = 'mes-evenements.php';
+$pageActive = $estOrganisateur ? 'mes-evenements.php' : '';
 require_once __DIR__ . '/../includes/header.php';
 ?>
   <main class="container">
 
-    <p class="breadcrumb"><a href="mes-evenements.php">← Retour à mes événements</a></p>
+    <?php if ($estOrganisateur): ?>
+      <p class="breadcrumb"><a href="mes-evenements.php">← Retour à mes événements</a></p>
+    <?php else: ?>
+      <p class="breadcrumb"><a href="evenement.php?id=<?= e($evenement['id_evenement']) ?>">← Retour à l'événement</a></p>
+    <?php endif; ?>
     <h1>Liste des inscrits</h1>
 
-    <?php if (!$evenement): ?>
-      <p class="alert alert-error" role="alert">Cet événement n'existe pas.</p>
-    <?php elseif (!$autorise): ?>
-      <p class="alert alert-error" role="alert">Vous n'avez pas accès à la liste des inscrits de cet événement.</p>
-    <?php else: ?>
     <p class="subtitle"><?= e($evenement['titre']) ?> · <time datetime="<?= e(date_iso($evenement['date_debut'])) ?>"><?= e(date_courte($evenement['date_debut'])) ?></time></p>
 
     <?php foreach ($sections as $statut => [$idTitre, $titre]): ?>
@@ -81,6 +84,5 @@ require_once __DIR__ . '/../includes/header.php';
       <?php endif; ?>
     </section>
     <?php endforeach; ?>
-    <?php endif; ?>
   </main>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

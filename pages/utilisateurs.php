@@ -24,6 +24,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exiger_csrf($utilisateurConnecte);
     $id = (int) ($_POST['utilisateur_id'] ?? 0);
     $role = $_POST['role'] ?? '';
+    // Utilisateur qui n'existe pas : page 404
+    $req = $pdo->prepare('SELECT COUNT(*) FROM utilisateur WHERE id_utilisateur = :id');
+    $req->execute([':id' => $id]);
+    if (!$req->fetchColumn()) {
+        afficher_erreur($utilisateurConnecte, 404, 'Utilisateur introuvable', "Cet utilisateur n'existe pas.");
+    }
+
     if ($id === (int) $utilisateurConnecte['id_utilisateur']) {
         // Évite qu'un administrateur se retire ses propres droits par erreur
         $typeMessage = 'error';
@@ -32,10 +39,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Un simple membre ne peut pas gérer d'événements : il les perdrait de vue
         $typeMessage = 'error';
         $message = 'Cet utilisateur organise des événements : il doit rester organisateur ou administrateur.';
-    } elseif ($id > 0 && isset($roles[$role])) {
+    } elseif (isset($roles[$role])) {
         $req = $pdo->prepare('UPDATE utilisateur SET role = :role WHERE id_utilisateur = :id');
         $req->execute([':role' => $role, ':id' => $id]);
-        $message = 'Le rôle a été mis à jour.';
+        // Succès : POST/Redirect/GET, le message s'affiche après la redirection
+        definir_message('success', 'Le rôle a été mis à jour.');
+        header('Location: utilisateurs.php');
+        exit;
     } else {
         $typeMessage = 'error';
         $message = 'Rôle invalide.';

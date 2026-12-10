@@ -8,8 +8,8 @@ require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/fonctions.php';
 require_once __DIR__ . '/../includes/session.php';
-// Réservé aux organisateurs et administrateurs
-$utilisateurConnecte = exiger_role($utilisateurConnecte, 'organisateur', 'administrateur');
+// Réservé aux organisateurs
+$utilisateurConnecte = exiger_role($utilisateurConnecte, 'organisateur');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: mes-evenements.php');
@@ -29,13 +29,12 @@ $idEvenement = (int) ($_POST['evenement_id'] ?? 0);
 $nouveauStatut = $_POST['statut'] ?? '';
 
 $pdo->beginTransaction();
-$req = $pdo->prepare('SELECT id_utilisateur, titre, date_debut, statut_evenement FROM evenement WHERE id_evenement = :id FOR UPDATE');
+$req = $pdo->prepare('SELECT id_utilisateur, titre, statut_evenement, date_debut <= NOW() AS commence FROM evenement WHERE id_evenement = :id FOR UPDATE');
 $req->execute([':id' => $idEvenement]);
 $evenement = $req->fetch();
 
 // Même message pour « n'existe pas » et « pas à vous » : on ne dévoile pas les événements des autres
-if (!$evenement || ((int) $evenement['id_utilisateur'] !== (int) $utilisateurConnecte['id_utilisateur']
-        && !a_role($utilisateurConnecte, 'administrateur'))) {
+if (!$evenement || (int) $evenement['id_utilisateur'] !== (int) $utilisateurConnecte['id_utilisateur']) {
     $pdo->rollBack();
     retour_mes_evenements('error', 'Événement introuvable.');
 }
@@ -43,7 +42,7 @@ if (!$evenement || ((int) $evenement['id_utilisateur'] !== (int) $utilisateurCon
 $req = $pdo->prepare("SELECT COUNT(*) FROM inscription WHERE id_evenement = :id AND statut_inscription <> 'annulee'");
 $req->execute([':id' => $idEvenement]);
 $nbInscrits = (int) $req->fetchColumn();
-$commence = new DateTime($evenement['date_debut']) <= new DateTime();
+$commence = (bool) $evenement['commence'];
 $ancienStatut = $evenement['statut_evenement'];
 
 $erreur = match (true) {

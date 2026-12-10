@@ -57,7 +57,7 @@ try {
 
     // FOR UPDATE verrouille l'événement : aucune autre inscription ne peut prendre
     // la place libérée pendant qu'on choisit qui la récupère.
-    $req = $pdo->prepare('SELECT date_debut, nb_places FROM evenement WHERE id_evenement = :e FOR UPDATE');
+    $req = $pdo->prepare('SELECT nb_places, date_debut <= NOW() AS commence FROM evenement WHERE id_evenement = :e FOR UPDATE');
     $req->execute([':e' => $idEvenement]);
     $evenement = $req->fetch();
 
@@ -66,7 +66,7 @@ try {
         retour_desinscription($retourMesInscriptions, $idEvenement, 'error', 'Cette inscription est déjà annulée.');
     }
 
-    if (new DateTime($evenement['date_debut']) <= new DateTime()) {
+    if ($evenement['commence']) {
         $pdo->rollBack();
         retour_desinscription($retourMesInscriptions, $idEvenement, 'error', "L'événement a déjà commencé, il n'est plus possible de se désinscrire.");
     }

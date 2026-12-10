@@ -4,7 +4,27 @@
 
 /* ---------------------------------------------------------------------------
    Dates
+   Toutes les comparaisons avec la date du jour se font en SQL (NOW(), CURDATE()),
+   comme dans les requêtes des pages : une seule horloge, celle de MySQL.
+   Un événement « a commencé » si date_debut <= NOW() ; une personne est mineure
+   à un événement si TIMESTAMPDIFF(YEAR, date_naissance, date_debut) < 18.
    --------------------------------------------------------------------------- */
+
+// Indique si la date (et l'heure) est dans le futur.
+function date_future(PDO $pdo, DateTimeImmutable $date): bool
+{
+    $req = $pdo->prepare('SELECT :d > NOW()');
+    $req->execute([':d' => $date->format('Y-m-d H:i:s')]);
+    return (bool) $req->fetchColumn();
+}
+
+// Indique si le jour est passé (avant aujourd'hui).
+function date_passee(PDO $pdo, DateTimeImmutable $date): bool
+{
+    $req = $pdo->prepare('SELECT :d < CURDATE()');
+    $req->execute([':d' => $date->format('Y-m-d')]);
+    return (bool) $req->fetchColumn();
+}
 
 // Convertit une date saisie (format $format) en objet date, ou null si elle est invalide.
 // Le contrôle « format inverse » rejette les dates impossibles comme 2005-02-31,
@@ -44,7 +64,7 @@ function valider_identite(PDO $pdo, array $saisie, ?int $idExclu = null): array
     }
 
     $naissance = date_saisie($saisie['date_naissance']);
-    if (!$naissance || $naissance >= new DateTimeImmutable('today') || $naissance < new DateTimeImmutable('1900-01-01')) {
+    if (!$naissance || !date_passee($pdo, $naissance) || $naissance < new DateTimeImmutable('1900-01-01')) {
         $erreurs[] = "La date de naissance n'est pas valide.";
     }
 
@@ -154,7 +174,7 @@ function valider_evenement(PDO $pdo, array $saisie, ?array $evenement, ?array &$
         $erreurs[] = 'La fin de l\'événement doit être après son début.';
     }
     $debutInchange = $evenement && $debut && $debut == new DateTimeImmutable($evenement['date_debut']);
-    if ($debut && !$debutInchange && $debut <= new DateTimeImmutable()) {
+    if ($debut && !$debutInchange && !date_future($pdo, $debut)) {
         $erreurs[] = 'La date de début doit être dans le futur.';
     }
 
@@ -183,9 +203,9 @@ function valider_evenement(PDO $pdo, array $saisie, ?array $evenement, ?array &$
             $req = $pdo->prepare(
                 "SELECT COUNT(*) FROM inscription i JOIN utilisateur u ON u.id_utilisateur = i.id_utilisateur
                  WHERE i.id_evenement = :id AND i.statut_inscription <> 'annulee'
-                   AND u.date_naissance > DATE_SUB(DATE(:debut), INTERVAL 18 YEAR)"
+                   AND TIMESTAMPDIFF(YEAR, u.date_naissance, :debut) < 18"
             );
-            $req->execute([':id' => $evenement['id_evenement'], ':debut' => $debut ? $debut->format('Y-m-d') : $evenement['date_debut']]);
+            $req->execute([':id' => $evenement['id_evenement'], ':debut' => $debut ? $debut->format('Y-m-d H:i:s') : $evenement['date_debut']]);
             if ($req->fetchColumn() > 0) {
                 $erreurs[] = 'Des personnes mineures sont inscrites : l\'événement ne peut pas devenir réservé aux majeurs.';
             }

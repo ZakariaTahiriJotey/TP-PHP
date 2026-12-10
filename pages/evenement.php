@@ -8,7 +8,7 @@ require_once __DIR__ . '/../includes/session.php';
 $idEvenement = (int) ($_GET['id'] ?? 0);
 
 $req = $pdo->prepare(
-    'SELECT e.*, l.nom_lieu, l.adresse, l.ville, c.nom_categorie,
+    'SELECT e.*, l.nom_lieu, l.adresse, l.ville, c.nom_categorie, e.date_debut <= NOW() AS commence,
             u.prenom AS organisateur_prenom, u.nom_utilisateur AS organisateur_nom,
             (SELECT COUNT(*) FROM inscription i
               WHERE i.id_evenement = e.id_evenement AND i.statut_inscription = \'confirmee\') AS nb_inscrits
@@ -35,7 +35,7 @@ if (!$evenement) {
 
 $placesRestantes = $evenement ? $evenement['nb_places'] - $evenement['nb_inscrits'] : 0;
 // Une fois l'événement commencé, on ne peut plus ni s'inscrire ni se désinscrire
-$commence = $evenement && new DateTime($evenement['date_debut']) <= new DateTime();
+$commence = $evenement && $evenement['commence'];
 
 // Situation de l'utilisateur connecté (si une session existe)
 $idUtilisateur = $utilisateurConnecte['id_utilisateur'] ?? null;
@@ -140,6 +140,12 @@ require_once __DIR__ . '/../includes/header.php';
           <h2>Description</h2>
           <p><?= nl2br(e($evenement['description'])) ?></p>
         </section>
+      <?php endif; ?>
+
+      <?php if (a_role($utilisateurConnecte, 'administrateur')
+                || (int) $evenement['id_utilisateur'] === (int) ($utilisateurConnecte['id_utilisateur'] ?? 0)): ?>
+        <!-- Organisateur de l'événement ou administrateur -->
+        <p><a href="liste-inscrits.php?id=<?= e($evenement['id_evenement']) ?>" class="btn">Voir la liste des inscrits</a></p>
       <?php endif; ?>
 
       <section class="event-registration" aria-labelledby="inscription-titre">

@@ -37,16 +37,19 @@ try {
 
     // FOR UPDATE verrouille la ligne de l'événement jusqu'à la fin de la transaction
     $req = $pdo->prepare(
-        'SELECT id_evenement, date_debut, nb_places, reserve_majeurs, statut_evenement
-         FROM evenement WHERE id_evenement = :id FOR UPDATE'
+        'SELECT e.id_evenement, e.nb_places, e.reserve_majeurs, e.statut_evenement,
+                e.date_debut <= NOW() AS commence,
+                TIMESTAMPDIFF(YEAR, u.date_naissance, e.date_debut) < 18 AS mineur
+         FROM evenement e
+         JOIN utilisateur u ON u.id_utilisateur = :u
+         WHERE e.id_evenement = :id FOR UPDATE'
     );
-    $req->execute([':id' => $idEvenement]);
+    $req->execute([':id' => $idEvenement, ':u' => $idUtilisateur]);
     $evenement = $req->fetch();
 
     if (!$evenement) {
         $pdo->rollBack();
-        header('Location: agenda.php');
-        exit;
+        afficher_erreur($utilisateurConnecte, 404, 'Événement introuvable', "Cet événement n'existe pas.");
     }
 
     if ($evenement['statut_evenement'] !== 'publie') {
@@ -54,18 +57,15 @@ try {
         retour_evenement($idEvenement, 'error', "Les inscriptions ne sont pas ouvertes pour cet événement.");
     }
 
-    if (new DateTime($evenement['date_debut']) <= new DateTime()) {
+    if ($evenement['commence']) {
         $pdo->rollBack();
         retour_evenement($idEvenement, 'error', 'Cet événement a déjà commencé, il n\'est plus possible de s\'y inscrire.');
     }
 
     // Âge à la date de l'événement (et non à aujourd'hui)
-    if ($evenement['reserve_majeurs']) {
-        $age = (new DateTime($utilisateurConnecte['date_naissance']))->diff(new DateTime($evenement['date_debut']))->y;
-        if ($age < 18) {
-            $pdo->rollBack();
-            retour_evenement($idEvenement, 'error', 'Cet événement est réservé aux personnes majeures.');
-        }
+    if ($evenement['reserve_majeurs'] && $evenement['mineur']) {
+        $pdo->rollBack();
+        retour_evenement($idEvenement, 'error', 'Cet événement est réservé aux personnes majeures.');
     }
 
     // Inscription existante ? (une seule ligne possible par utilisateur et par événement)
