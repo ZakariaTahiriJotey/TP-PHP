@@ -58,33 +58,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Créer un compte - Asso'Event</title>
-  <link rel="stylesheet" href="../css/style.css">
-</head>
-<body class="page-inscription">
-
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="index.php" class="logo">Asso'Event</a>
-      <nav class="nav-main" aria-label="Navigation principale">
-        <ul>
-          <li><a href="agenda.php">Agenda</a></li>
-        </ul>
-      </nav>
-      <nav class="nav-user" aria-label="Navigation utilisateur">
-        <ul>
-          <li><a href="connexion.php">Connexion</a></li>
-          <li><a href="inscription.php" class="active" aria-current="page">Créer un compte</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
-
+<?php
+$titrePage = 'Créer un compte';
+$navPublique = true;
+require_once __DIR__ . '/../includes/header.php';
+?>
   <main class="container">
 
     <h1>Créer un compte</h1>
@@ -140,13 +118,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <p>Déjà un compte ? <a href="connexion.php">Se connecter</a></p>
   </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>Asso'Event - Association des étudiants</span>
-      <span>Projet PHP - Bachelor 1</span>
-    </div>
-  </footer>
-
-</body>
-</html>
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>
